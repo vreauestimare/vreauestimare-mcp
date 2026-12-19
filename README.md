@@ -148,7 +148,8 @@ npx wrangler deploy
 
 A self-hosted copy needs no secret: it calls the public API with a plain `fetch()`. All users of one copy share the
 API's per-address limits (20 searches, 20 claim starts and 5 emails an hour per address at the time of writing). Edit `wrangler.toml` to set your
-own route, and remove the `[[ratelimits]]` block if you do not want this server's own per-address limit.
+own route, remove the `[[services]]` block (it binds the official deployment to the API's Worker), and remove the
+`[[ratelimits]]` block if you do not want this server's own per-address limit.
 
 To run it locally: `npm run dev`, then point a client at `http://127.0.0.1:8787/mcp`. `scripts/smoke.mjs` connects
 with the official SDK client in either era:

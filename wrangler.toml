@@ -25,9 +25,10 @@ simple = { limit = 60, period = 60 }
 # [vars]
 # PUBLIC_ORIGIN = "https://mcp.example.com"
 
-# Optional: forward through a service binding to the API's Worker, together with the PORTAL_KEY secret
+# The official deployment forwards through a service binding to the API's Worker, together with the PORTAL_KEY secret
 # (`wrangler secret put PORTAL_KEY`), so the API can rate-limit each MCP client by its own address.
-# Without both, the server calls the public API with a plain fetch().
-# [[services]]
-# binding = "PORTAL"
-# service = "<the API's Worker>"
+# A self-hosted copy removes this block: without the binding and the secret the server calls the public API with a
+# plain fetch().
+[[services]]
+binding = "PORTAL"
+service = "ve-partners"
