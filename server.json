@@ -2,12 +2,12 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ro.vreauestimare/pentru-firme",
   "title": "VreauEstimare pentru firme",
-  "description": "Find a Romanian business page on VreauEstimare.ro and claim it for a person at that business.",
+  "description": "Find a Romanian business page on VreauEstimare.ro and claim it, or sign up a business that has no page yet, for a person at that business.",
   "repository": {
     "url": "https://github.com/Gaiafeel/vreauestimare-mcp",
     "source": "github"
   },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "websiteUrl": "https://mcp.vreauestimare.ro/",
   "remotes": [
     {
