@@ -10,7 +10,7 @@ export const UPSTREAM_BASE = "https://cont.vreauestimare.ro";
 
 export const SITE_URL = "https://vreauestimare.ro";
 export const GUIDE_URL = "https://vreauestimare.ro/ghiduri/inscriere-firma/";
-export const REPO_URL = "https://github.com/vreauestimare/vreauestimare-mcp";
+export const REPO_URL = "https://github.com/Gaiafeel/vreauestimare-mcp";
 export const CONTACT_EMAIL = "contact@vreauestimare.ro";
 
 export const SERVER_INSTRUCTIONS =
