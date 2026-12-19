@@ -221,6 +221,7 @@ describe("transport rules over raw HTTP", () => {
     expect(res.status).toBe(200);
     const text = await res.text();
     expect(text).toContain(LEGACY);
+    expect(text).toContain('"listChanged":false');
     expect(res.headers.get("Mcp-Session-Id")).toBeNull();
   });
 

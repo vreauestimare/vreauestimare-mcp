@@ -7,7 +7,8 @@ import type { ToolDeps } from "./tools/types";
 export function createServer(deps: ToolDeps): McpServer {
   const server = new McpServer(
     { name: SERVER_NAME, title: SERVER_TITLE, version: SERVER_VERSION, websiteUrl: SITE_URL },
-    { instructions: SERVER_INSTRUCTIONS },
+    // The tool list never changes while the server runs: do not advertise change notifications.
+    { instructions: SERVER_INSTRUCTIONS, capabilities: { tools: { listChanged: false } } },
   );
   for (const tool of TOOLS) tool.register(server, deps);
   return server;
