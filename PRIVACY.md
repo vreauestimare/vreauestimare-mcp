@@ -15,8 +15,10 @@ To the VreauEstimare.ro API (`https://cont.vreauestimare.ro/api/agent/firme`), o
 - the search key: the tax id, or the name and town;
 - the client's self-reported name (`clientInfo.name`), cleaned to at most 40 characters, in the `X-Agent-Client`
   header. It is a declared name, not an identity;
-- on the official deployment only, the client's IP address, in the `X-Agent-Client-IP` header, so the API can apply
-  its per-address rate limit. A self-hosted copy does not send it.
+- only when the optional service binding and key are configured (see `wrangler.toml`), the client's IP address, in
+  the `X-Agent-Client-IP` header, so the API can apply its per-address rate limit to each client. Without them the
+  server does not send it; Cloudflare may still report the client's address to the API for requests between Workers
+  of the same zone.
 
 Nothing else from the conversation is sent: each tool takes only the fields it needs.
 

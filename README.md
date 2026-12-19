@@ -29,7 +29,7 @@ and no database, which is why the code can be public.
 | --- | --- | --- |
 | `find_business_page` | read-only | Finds a business's page by Romanian tax id (CUI), or by name and town. Returns the page URL, the page's state (`claimable`, `has_account`, `not_claimable_online`, `inactive_in_register`), the claim link when there is one, the next step in English and in Romanian, and the guide URL. |
 
-Input: either `{ "tax_id": "RO12345674" }`, or `{ "name": "Exemplu SRL", "town": "Iași" }`. Errors are returned as
+Input: either `{ "tax_id": "RO9999999994" }`, or `{ "name": "Exemplu SRL", "town": "Iași" }`. Errors are returned as
 tool errors with a `next_action` field that says what to do (for example, wait N seconds after a rate limit, or check
 the spelling of the town).
 
@@ -74,8 +74,7 @@ gemini extensions install <repository URL>
       "type": "mcp",
       "server_label": "vreauestimare",
       "server_description": "Find a Romanian business page on VreauEstimare.ro and its claim link.",
-      "server_url": "https://mcp.vreauestimare.ro/mcp",
-      "require_approval": "never"
+      "server_url": "https://mcp.vreauestimare.ro/mcp"
     }
   ]
 }
@@ -96,14 +95,17 @@ The server is built on the official [MCP TypeScript SDK](https://github.com/mode
 - **2025-11-25 and earlier**: clients that open with `initialize` are served statelessly; no session id is issued.
 
 `GET` and `DELETE` on `/mcp` answer `405`. Requests without an `Origin` header are accepted; a browser request from
-any origin other than this server's own is refused with `403`.
+any origin other than this server's own public origin is refused with `403`. One JSON-RPC message per HTTP request, at
+most 16 KiB: a batch (a JSON array) is refused with `400`. There are no subscriptions: `subscriptions/listen` answers
+method not found.
 
 ## Data handled
 
 - **Sent to VreauEstimare.ro**: the search key (tax id, or name and town), and the name the MCP client says it has
   (its self-reported `clientInfo` name, cleaned to letters, digits, space, `.`, `_` and `-`, at most 40 characters).
-  On the official deployment, the client's IP address is also sent, so the site can apply its per-address rate limit
-  to each client rather than to this server.
+  The site applies its per-address rate limit to the address Cloudflare reports for the request. When the optional
+  service binding and key are configured (see `wrangler.toml`), the client's IP address is also sent explicitly, in the
+  `X-Agent-Client-IP` header, so the limit applies to each client rather than to this server.
 - **Logged by this server**: nothing about the request. Workers Logs are switched off in `wrangler.toml`, and the code
   writes no request content to the console.
 - **Cookies**: none.
@@ -129,7 +131,7 @@ To run it locally: `npm run dev`, then point a client at `http://127.0.0.1:8787/
 with the official SDK client in either era:
 
 ```bash
-node scripts/smoke.mjs http://127.0.0.1:8787/mcp modern '{"tax_id":"RO12345674"}'
+node scripts/smoke.mjs http://127.0.0.1:8787/mcp modern '{"tax_id":"RO9999999994"}'
 node scripts/smoke.mjs http://127.0.0.1:8787/mcp legacy
 ```
 

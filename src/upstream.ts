@@ -19,6 +19,8 @@ export type Env = {
   PORTAL?: { fetch: (request: Request) => Promise<Response> };
   /** Shared secret proving to the API that this server forwarded the client address. Optional, never in the repo. */
   PORTAL_KEY?: string;
+  /** This server's own public origin, for the Origin check. Optional: the official deployment's is the default. */
+  PUBLIC_ORIGIN?: string;
   /** Cloudflare rate limiting binding for this server's own per-address limit. Optional. */
   RATE_LIMITER?: { limit: (options: { key: string }) => Promise<{ success: boolean }> };
 };
@@ -48,6 +50,19 @@ export function cleanIp(raw: string | null | undefined): string | undefined {
   if (/^(\d{1,3}\.){3}\d{1,3}$/.test(s)) return s;
   if (s.length <= 45 && s.includes(":") && /^[0-9A-Fa-f:.]+$/.test(s)) return s;
   return undefined;
+}
+
+/**
+ * The key a per-address limit counts under: an IPv4 address as is, an IPv6 address by its /64 network (one line or
+ * server holds a whole /64, so a limit on the full address would limit nothing).
+ */
+export function rateKey(ip: string): string {
+  if (!ip.includes(":")) return ip;
+  const [head = "", tail = ""] = ip.split("::");
+  const left = head ? head.split(":") : [];
+  const right = ip.includes("::") && tail ? tail.split(":") : [];
+  const groups = ip.includes("::") ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right] : left;
+  return groups.slice(0, 4).map((g) => g.toLowerCase().replace(/^0+(?=.)/, "")).join(":") + "::/64";
 }
 
 export function bindingMode(env: Env): boolean {

@@ -4,6 +4,7 @@ name = "ve-mcp"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = false
+preview_urls = false
 
 # No Workers Logs: this server does not record requests or their content.
 [observability]
@@ -17,12 +18,16 @@ enabled = false
 # Remove this block to run without the limit.
 [[ratelimits]]
 name = "RATE_LIMITER"
-namespace_id = "7301"
+namespace_id = "20261219"
 simple = { limit = 60, period = 60 }
 
-# Official deployment only: forward through a service binding to the API's Worker, together with the
-# PORTAL_KEY secret (`wrangler secret put PORTAL_KEY`), so the API can rate-limit each MCP client by its own
-# address. Without both, the server calls the public API with a plain fetch().
+# A self-hosted copy on another domain: its own public origin, for the Origin check of browser requests.
+# [vars]
+# PUBLIC_ORIGIN = "https://mcp.example.com"
+
+# Optional: forward through a service binding to the API's Worker, together with the PORTAL_KEY secret
+# (`wrangler secret put PORTAL_KEY`), so the API can rate-limit each MCP client by its own address.
+# Without both, the server calls the public API with a plain fetch().
 # [[services]]
 # binding = "PORTAL"
-# service = "ve-partners"
+# service = "<the API's Worker>"

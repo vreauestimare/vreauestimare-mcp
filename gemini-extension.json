@@ -1,10 +1,10 @@
 {
   "name": "vreauestimare-pentru-firme",
   "version": "0.1.0",
+  "description": "Find a Romanian business's page on VreauEstimare.ro and the link a person at the business opens to claim it.",
   "mcpServers": {
     "vreauestimare": {
       "httpUrl": "https://mcp.vreauestimare.ro/mcp"
     }
-  },
-  "contextFileName": "skills/claim-business-page/SKILL.md"
+  }
 }

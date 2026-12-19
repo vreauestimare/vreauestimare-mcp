@@ -64,7 +64,7 @@ async function exerciseEra(mode: "legacy" | { pin: string }) {
   expect(tool.outputSchema).toMatchObject({ type: "object" });
   expect(tool.inputSchema).toMatchObject({ type: "object", additionalProperties: false });
 
-  const result = await client.callTool({ name: "find_business_page", arguments: { tax_id: "RO12345674" } });
+  const result = await client.callTool({ name: "find_business_page", arguments: { tax_id: "RO9999999994" } });
   expect(result.isError).toBeFalsy();
   expect(outputSchema.safeParse(result.structuredContent).success).toBe(true);
   const textBlock = (result.content as Array<{ type: string; text: string }>)[0]!;
@@ -73,7 +73,7 @@ async function exerciseEra(mode: "legacy" | { pin: string }) {
 
   expect(upstream).toHaveBeenCalledTimes(1);
   const sent = upstream.mock.calls[0]![0];
-  expect(new URL(sent.url).searchParams.get("cui")).toBe("12345674");
+  expect(new URL(sent.url).searchParams.get("cui")).toBe("9999999994");
   expect(sent.headers.get("X-Agent-Client-IP")).toBe(CLIENT_IP);
   expect(sent.headers.get("X-Agent-Proxy-Key")).toBe("test-key");
   const info = { era: client.getProtocolEra(), version: client.getNegotiatedProtocolVersion(), server: client.getServerVersion() };
@@ -118,7 +118,7 @@ describe("protocol eras through the official SDK client", () => {
     expect(upstream).not.toHaveBeenCalled();
 
     upstream.mockImplementationOnce(async () => json({ ok: false, cod: "prea_multe_cereri", eroare: "x" }, 429, { "Retry-After": "300" }));
-    const limited = await client.callTool({ name: "find_business_page", arguments: { tax_id: "12345674" } });
+    const limited = await client.callTool({ name: "find_business_page", arguments: { tax_id: "9999999994" } });
     expect(limited.isError).toBe(true);
     expect(JSON.parse((limited.content as Array<{ text: string }>)[0]!.text).error).toMatchObject({ code: "rate_limited", retry_after_seconds: 300 });
     await client.close();
@@ -128,7 +128,7 @@ describe("protocol eras through the official SDK client", () => {
     const f = vi.fn(async () => json(OK_BY_TAX_ID));
     vi.stubGlobal("fetch", f);
     const client = await connect({}, { pin: MODERN });
-    const r = await client.callTool({ name: "find_business_page", arguments: { tax_id: "12345674" } });
+    const r = await client.callTool({ name: "find_business_page", arguments: { tax_id: "9999999994" } });
     expect(r.isError).toBeFalsy();
     const [, init] = f.mock.calls[0]! as unknown as [string, RequestInit];
     const h = new Headers(init.headers);
@@ -171,7 +171,7 @@ function modernRequest(method: string, params: Record<string, unknown>, headers:
 }
 
 describe("transport rules over raw HTTP", () => {
-  it("answers server/discover with both eras' versions", async () => {
+  it("answers server/discover with the current revision and the server's name", async () => {
     const res = await serve(modernRequest("server/discover", {}), {});
     expect(res.status).toBe(200);
     const body = (await res.json()) as { result: { supportedVersions: string[]; _meta: Record<string, { name: string }> } };
@@ -181,7 +181,7 @@ describe("transport rules over raw HTTP", () => {
 
   it("refuses an Mcp-Name header that does not match the body (400, HeaderMismatch -32020)", async () => {
     const { env, upstream } = bindingEnv();
-    const req = modernRequest("tools/call", { name: "find_business_page", arguments: { tax_id: "12345674" } }, { "Mcp-Name": "another_tool" });
+    const req = modernRequest("tools/call", { name: "find_business_page", arguments: { tax_id: "9999999994" } }, { "Mcp-Name": "another_tool" });
     const res = await serve(req, env);
     expect(res.status).toBe(400);
     expect(((await res.json()) as { error: { code: number } }).error.code).toBe(-32020);
@@ -192,14 +192,14 @@ describe("transport rules over raw HTTP", () => {
     const a = await serve(modernRequest("tools/list", {}, { "Mcp-Method": "tools/call" }), {});
     expect(a.status).toBe(400);
     expect(((await a.json()) as { error: { code: number } }).error.code).toBe(-32020);
-    const b = await serve(modernRequest("tools/call", { name: "find_business_page", arguments: { tax_id: "12345674" } }), {});
+    const b = await serve(modernRequest("tools/call", { name: "find_business_page", arguments: { tax_id: "9999999994" } }), {});
     expect(b.status).toBe(400);
     expect(((await b.json()) as { error: { code: number } }).error.code).toBe(-32020);
   });
 
   it("accepts a matching tools/call", async () => {
     const { env } = bindingEnv();
-    const req = modernRequest("tools/call", { name: "find_business_page", arguments: { tax_id: "12345674" } }, { "Mcp-Name": "find_business_page" });
+    const req = modernRequest("tools/call", { name: "find_business_page", arguments: { tax_id: "9999999994" } }, { "Mcp-Name": "find_business_page" });
     const res = await serve(req, env);
     expect(res.status).toBe(200);
   });
@@ -236,8 +236,16 @@ describe("Origin rules", () => {
   it("accepts a request with no Origin", async () => {
     expect((await serve(discover(), {})).status).toBe(200);
   });
-  it("accepts this server's own origin", async () => {
-    expect((await serve(discover(BASE), {})).status).toBe(200);
+  it("accepts this server's own public origin, the configured one or the official default", async () => {
+    expect((await serve(discover(BASE), { PUBLIC_ORIGIN: BASE })).status).toBe(200);
+    expect((await serve(discover("https://mcp.vreauestimare.ro"), {})).status).toBe(200);
+  });
+  it("compares the whole origin with the configured value, never with the request's own Host", async () => {
+    // The request's host is mcp.example.test, but no PUBLIC_ORIGIN says so: a rebinding page cannot vouch for itself.
+    expect((await serve(discover(BASE), {})).status).toBe(403);
+    expect((await serve(discover("http://mcp.vreauestimare.ro"), {})).status).toBe(403);
+    expect((await serve(discover("https://mcp.vreauestimare.ro:8443"), {})).status).toBe(403);
+    expect((await serve(discover("https://evil.mcp.vreauestimare.ro"), {})).status).toBe(403);
   });
   it("refuses another site's origin and the null origin with 403", async () => {
     const res = await serve(discover("https://evil.example"), {});
@@ -256,13 +264,59 @@ describe("own rate limit binding", () => {
     expect(res.headers.get("Retry-After")).toBe("60");
     expect(env.RATE_LIMITER!.limit).toHaveBeenCalledWith({ key: `mcp:${CLIENT_IP}` });
   });
+  it("counts an IPv6 client by its /64 network", async () => {
+    const env: Env = { RATE_LIMITER: { limit: vi.fn(async () => ({ success: true })) } };
+    await serve(modernRequest("server/discover", {}, { "CF-Connecting-IP": "2001:db8:12:3400:aaaa:bbbb:cccc:dddd" }), env);
+    await serve(modernRequest("server/discover", {}, { "CF-Connecting-IP": "2001:0db8:0012:3400::1" }), env);
+    expect(env.RATE_LIMITER!.limit).toHaveBeenNthCalledWith(1, { key: "mcp:2001:db8:12:3400::/64" });
+    expect(env.RATE_LIMITER!.limit).toHaveBeenNthCalledWith(2, { key: "mcp:2001:db8:12:3400::/64" });
+  });
+});
+
+describe("one small message per HTTP request", () => {
+  const post = (body: string, headers: Record<string, string> = {}) =>
+    new Request(`${BASE}/mcp`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...headers }, body });
+  const call = (id: number) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "find_business_page", arguments: { tax_id: "9999999994" } } });
+
+  it("refuses a JSON-RPC batch before anything runs: no call to the API, whatever the protocol era", async () => {
+    const { env, upstream } = bindingEnv();
+    const res = await serve(post(JSON.stringify(Array.from({ length: 50 }, (_, i) => call(i + 1)))), env);
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: { code: number } }).error.code).toBe(-32600);
+    expect(upstream).not.toHaveBeenCalled();
+    const one = await serve(post(JSON.stringify([call(1)]), { "MCP-Protocol-Version": "2025-03-26" }), env);
+    expect(one.status).toBe(400);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("refuses a body over 16 KiB, by its declared length or its real one", async () => {
+    const { env, upstream } = bindingEnv();
+    const big = JSON.stringify({ ...call(1), padding: "x".repeat(20_000) });
+    expect((await serve(post(big), env)).status).toBe(413);
+    expect((await serve(post("{}", { "Content-Length": "999999" }), env)).status).toBe(413);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("refuses a body that is not JSON", async () => {
+    const res = await serve(post("not json"), {});
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: { code: number } }).error.code).toBe(-32700);
+  });
+
+  it("has no subscription stream: subscriptions/listen is method not found", async () => {
+    const res = await serve(modernRequest("subscriptions/listen", {}), {});
+    expect(res.status).toBe(404);
+    expect(res.headers.get("Content-Type")).toContain("application/json");
+    expect(((await res.json()) as { error: { code: number } }).error.code).toBe(-32601);
+  });
 });
 
 describe("other routes", () => {
   it("serves the home page with the tool list and the links", async () => {
-    const res = await serve(new Request(`${BASE}/`), {});
+    const res = await serve(new Request(`${BASE}/`), { PUBLIC_ORIGIN: BASE });
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toContain("text/html");
+    expect(res.headers.get("Content-Security-Policy")).toContain("default-src 'none'");
     const html = await res.text();
     expect(html).toContain("find_business_page");
     expect(html).toContain(`${BASE}/mcp`);

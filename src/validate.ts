@@ -27,11 +27,18 @@ export function normalizeTaxId(raw: string): string | null {
   return control === Number(s[s.length - 1]) ? s : null;
 }
 
-/** True when the text holds a run of 7 or more digits, separators allowed: a phone number or a tax id. */
+/**
+ * True when the text holds a phone number or a tax id: 7 or more digits in a row, or a run of 7 or more digits with
+ * separators that starts as a phone number does (0 or +). Years in a business name ("Exemplu 2005 2010 SRL") are not one.
+ */
 export function hasPhoneLikeRun(s: string): boolean {
+  if (/\d{7,}/.test(s)) return true;
   const runs = s.match(/[\d+][\d\s().\-/]*\d/g) ?? [];
-  return runs.some((r) => r.replace(/\D/g, "").length >= 7);
+  return runs.some((r) => /^[0+]/.test(r) && r.replace(/\D/g, "").length >= 7);
 }
+
+/** Control characters (a newline, a tab) become spaces: a search key is one line of text. */
+const oneLine = (s: string): string => s.replace(/\p{Cc}+/gu, " ").replace(/\s+/g, " ").trim();
 
 const letters = (s: string): number => (s.match(/\p{L}/gu) ?? []).length;
 
@@ -40,9 +47,9 @@ const letters = (s: string): number => (s.match(/\p{L}/gu) ?? []).length;
  * Empty strings count as absent.
  */
 export function parseInput(args: { tax_id?: string; name?: string; town?: string }): Lookup | InputError {
-  const taxId = (args.tax_id ?? "").trim();
-  const name = (args.name ?? "").trim();
-  const town = (args.town ?? "").trim();
+  const taxId = oneLine(args.tax_id ?? "");
+  const name = oneLine(args.name ?? "");
+  const town = oneLine(args.town ?? "");
 
   if (taxId && (name || town)) {
     return {

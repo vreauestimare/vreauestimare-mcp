@@ -2,7 +2,7 @@
 
 export const OK_BY_TAX_ID = {
   ok: true,
-  cautat: { dupa: "cui", cui: "12345674" },
+  cautat: { dupa: "cui", cui: "9999999994" },
   rezultate: [
     {
       nume: "Exemplu SRL",
@@ -30,7 +30,7 @@ export const OK_BY_NAME_MIXED = {
 
 export const OK_EMPTY = {
   ok: true,
-  cautat: { dupa: "cui", cui: "12345674" },
+  cautat: { dupa: "cui", cui: "9999999994" },
   rezultate: [],
   urmatorul_pas: "Nu am găsit firma după acest CUI.",
   ghid: "https://vreauestimare.ro/ghiduri/inscriere-firma/",

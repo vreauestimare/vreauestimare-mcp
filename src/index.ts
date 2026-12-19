@@ -4,9 +4,13 @@
  */
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { originRefusal, rpcError, text } from "./http";
+import { PUBLIC_ORIGIN } from "./meta";
 import { homePage, ROBOTS_TXT } from "./page";
 import { createServer } from "./server";
-import { cleanIp, type Env } from "./upstream";
+import { cleanIp, rateKey, type Env } from "./upstream";
+
+/** A request to this server is one small JSON-RPC message: anything larger is refused before it is parsed. */
+const MAX_BODY_BYTES = 16 * 1024;
 
 export type { Env };
 
@@ -16,22 +20,47 @@ export type { Env };
 const quietLogger = { warn: () => {}, debug: () => {} };
 
 async function serveMcp(req: Request, env: Env): Promise<Response> {
-  const refused = originRefusal(req);
+  const refused = originRefusal(req, env.PUBLIC_ORIGIN || PUBLIC_ORIGIN);
   if (refused) return refused;
 
   const ip = cleanIp(req.headers.get("CF-Connecting-IP"));
   if (env.RATE_LIMITER && ip && req.method === "POST") {
-    const { success } = await env.RATE_LIMITER.limit({ key: `mcp:${ip}` });
+    const { success } = await env.RATE_LIMITER.limit({ key: `mcp:${rateKey(ip)}` });
     if (!success) {
       return rpcError(429, -32000, "Too many requests from this address. Wait 60 seconds and try again.", { "Retry-After": "60" });
     }
   }
 
+  let forward = req;
+  if (req.method === "POST") {
+    // One message per HTTP request, read here so the rules below hold whatever the SDK accepts:
+    // - a size cap before anything is parsed;
+    // - no JSON-RPC batch (an array): older protocol revisions allowed it, and each element would be one more call to
+    //   the API behind a single count of the per-address limit;
+    // - no subscription stream: nothing on this server ever changes, and an open stream would only hold a connection.
+    if (Number(req.headers.get("Content-Length") ?? "0") > MAX_BODY_BYTES) return rpcError(413, -32600, "Request body too large.");
+    const raw = await req.text();
+    if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) return rpcError(413, -32600, "Request body too large.");
+    let message: unknown;
+    try {
+      message = JSON.parse(raw);
+    } catch {
+      return rpcError(400, -32700, "The request body is not valid JSON.");
+    }
+    if (Array.isArray(message)) return rpcError(400, -32600, "Batch requests are not supported: send one JSON-RPC message per HTTP request.");
+    const method = (message as { method?: unknown } | null)?.method;
+    if (method === "subscriptions/listen" || req.headers.get("Mcp-Method") === "subscriptions/listen") {
+      return rpcError(404, -32601, "Method not found: this server has no subscriptions.");
+    }
+    forward = new Request(req, { body: raw });
+  }
+
   const handler = createMcpHandler(() => createServer({ env, ip }), {
     logger: quietLogger,
     onerror: (e) => console.error("mcp error:", e.name),
+    maxRequestBodySize: MAX_BODY_BYTES,
   });
-  const res = await handler.fetch(req);
+  const res = await handler.fetch(forward);
   // Belt and braces: this server never sets cookies, whatever a dependency does.
   if (res.headers.has("Set-Cookie")) {
     const h = new Headers(res.headers);
@@ -46,7 +75,11 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === "/mcp") return serveMcp(req, env);
     if (req.method !== "GET" && req.method !== "HEAD") return text("Method not allowed.\n", 405, "text/plain", { Allow: "GET, HEAD" });
-    if (url.pathname === "/") return text(homePage(url.origin), 200, "text/html");
+    if (url.pathname === "/") {
+      return text(homePage(env.PUBLIC_ORIGIN || PUBLIC_ORIGIN), 200, "text/html", {
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      });
+    }
     if (url.pathname === "/robots.txt") return text(ROBOTS_TXT, 200, "text/plain");
     return text("Not found.\n", 404, "text/plain");
   },

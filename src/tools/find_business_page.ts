@@ -58,32 +58,51 @@ const UPSTREAM_STATE: Record<string, Output["results"][number]["state"]> = {
   inactiva_in_registru: "inactive_in_register",
 };
 
-/** Only links on vreauestimare.ro over HTTPS are passed on. */
-const siteUrl = z.string().refine((s) => {
+/** The API's answer is small (at most ten results): anything larger is not its answer. */
+export const MAX_UPSTREAM_BYTES = 256 * 1024;
+
+/**
+ * Only links on vreauestimare.ro over HTTPS are passed on, with no user name, password or port, and in the form the
+ * URL parser gives back (never the raw string). Null: not such a link.
+ */
+export function siteLink(raw: string): string | null {
   try {
-    const u = new URL(s);
-    return u.protocol === "https:" && (u.hostname === "vreauestimare.ro" || u.hostname.endsWith(".vreauestimare.ro"));
+    const u = new URL(raw);
+    const onSite = u.hostname === "vreauestimare.ro" || u.hostname.endsWith(".vreauestimare.ro");
+    return u.protocol === "https:" && onSite && !u.username && !u.password && !u.port ? u.href : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+const siteUrl = z.string().max(500).transform((s, ctx) => {
+  const href = siteLink(s);
+  if (href) return href;
+  ctx.addIssue({ code: "custom", message: "not a link on vreauestimare.ro" });
+  return z.NEVER;
 });
+
+/** Text from the API (a business name is text its owner or a public register wrote): one line, capped, no control characters. */
+const plainText = (max: number) => z.string().max(max).transform((s) => s.replace(/\p{Cc}+/gu, " ").trim());
 
 const upstreamOk = z.object({
   ok: z.literal(true),
   cautat: z.union([
-    z.object({ dupa: z.literal("cui"), cui: z.string() }),
-    z.object({ dupa: z.literal("nume"), nume: z.string(), oras: z.string() }),
+    z.object({ dupa: z.literal("cui"), cui: plainText(20) }),
+    z.object({ dupa: z.literal("nume"), nume: plainText(200), oras: plainText(100) }),
   ]),
-  rezultate: z.array(
-    z.object({
-      nume: z.string(),
-      unde: z.string(),
-      stare: z.enum(["libera", "are_cont", "nu_se_preia_online", "inactiva_in_registru"]),
-      pagina: siteUrl,
-      revendica: siteUrl.nullable(),
-    }),
-  ),
-  urmatorul_pas: z.string(),
+  rezultate: z
+    .array(
+      z.object({
+        nume: plainText(300),
+        unde: plainText(300),
+        stare: z.enum(["libera", "are_cont", "nu_se_preia_online", "inactiva_in_registru"]),
+        pagina: siteUrl,
+        revendica: siteUrl.nullable(),
+      }),
+    )
+    .max(20),
+  urmatorul_pas: plainText(1000),
   ghid: siteUrl,
 });
 
@@ -183,9 +202,34 @@ export function mapError(status: number, body: unknown, retryAfterHeader: string
   };
 }
 
+/** The response's JSON, or undefined when it is not JSON or is larger than the API's answers ever are. */
 async function readJson(res: Response): Promise<unknown> {
   try {
-    return await res.json();
+    if (Number(res.headers.get("Content-Length") ?? "0") > MAX_UPSTREAM_BYTES) {
+      await res.body?.cancel();
+      return undefined;
+    }
+    const reader = res.body?.getReader();
+    if (!reader) return undefined;
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_UPSTREAM_BYTES) {
+        await reader.cancel();
+        return undefined;
+      }
+      chunks.push(value);
+    }
+    const all = new Uint8Array(size);
+    let at = 0;
+    for (const c of chunks) {
+      all.set(c, at);
+      at += c.byteLength;
+    }
+    return JSON.parse(new TextDecoder().decode(all));
   } catch {
     return undefined;
   }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { findBusinessPage, mapError, mapSuccess, nextStepEn, outputSchema } from "../src/tools/find_business_page";
+import { findBusinessPage, mapError, mapSuccess, MAX_UPSTREAM_BYTES, nextStepEn, outputSchema, siteLink } from "../src/tools/find_business_page";
 import { json, OK_BY_NAME_MIXED, OK_BY_TAX_ID, OK_EMPTY } from "./fixtures";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -8,7 +8,7 @@ describe("mapSuccess", () => {
   it("maps every field to English names and keeps the Romanian next step", () => {
     const out = mapSuccess(OK_BY_TAX_ID)!;
     expect(out).toEqual({
-      searched: { by: "tax_id", tax_id: "12345674" },
+      searched: { by: "tax_id", tax_id: "9999999994" },
       results: [
         {
           name: "Exemplu SRL",
@@ -88,14 +88,38 @@ describe("findBusinessPage", () => {
 
   it("returns the mapped output for a 200", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json(OK_EMPTY)));
-    const r = await findBusinessPage({ tax_id: "12345674" }, deps, {});
+    const r = await findBusinessPage({ tax_id: "9999999994" }, deps, {});
     expect(r.ok && r.data.results).toEqual([]);
+  });
+
+  it("passes on only plain HTTPS links of the site, in the parser's own form", () => {
+    for (const bad of [
+      "https://evil.example@vreauestimare.ro/", "https://user:pass@vreauestimare.ro/", "https://vreauestimare.ro:8443/x",
+      "http://vreauestimare.ro/", "https://vreauestimare.ro.evil.example/", "https://evilvreauestimare.ro/", "javascript:alert(1)",
+      "//vreauestimare.ro/", "",
+    ]) expect(siteLink(bad), bad).toBeNull();
+    expect(siteLink("  https://VreauEstimare.ro/firma/a/ ")).toBe("https://vreauestimare.ro/firma/a/");
+    expect(siteLink("https://cont.vreauestimare.ro/revendica/1?src=asistent")).toBe("https://cont.vreauestimare.ro/revendica/1?src=asistent");
+    expect(mapSuccess({ ...OK_BY_TAX_ID, rezultate: [{ ...OK_BY_TAX_ID.rezultate[0], pagina: "https://evil.example@vreauestimare.ro/" }] })).toBeNull();
+  });
+
+  it("caps what it accepts from the API: result count, text lengths, control characters, body size", async () => {
+    const row = OK_BY_TAX_ID.rezultate[0]!;
+    expect(mapSuccess({ ...OK_BY_TAX_ID, rezultate: Array.from({ length: 21 }, () => row) })).toBeNull();
+    expect(mapSuccess({ ...OK_BY_TAX_ID, rezultate: [{ ...row, nume: "x".repeat(301) }] })).toBeNull();
+    expect(mapSuccess({ ...OK_BY_TAX_ID, urmatorul_pas: "x".repeat(1001) })).toBeNull();
+    expect(mapSuccess({ ...OK_BY_TAX_ID, rezultate: [{ ...row, nume: "Exemplu\n\u0000SRL" }] })!.results[0]!.name).toBe("Exemplu SRL");
+    const huge = JSON.stringify({ ...OK_EMPTY, urmatorul_pas: "x".repeat(MAX_UPSTREAM_BYTES) });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(huge, { status: 200, headers: { "Content-Type": "application/json" } })));
+    expect(await findBusinessPage({ tax_id: "9999999994" }, deps, {})).toMatchObject({ ok: false, error: { code: "upstream_unexpected" } });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200, headers: { "Content-Length": String(MAX_UPSTREAM_BYTES + 1) } })));
+    expect(await findBusinessPage({ tax_id: "9999999994" }, deps, {})).toMatchObject({ ok: false, error: { code: "upstream_unexpected" } });
   });
 
   it("maps a network failure and an unexpected body", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("network"); }));
-    expect(await findBusinessPage({ tax_id: "12345674" }, deps, {})).toMatchObject({ ok: false, error: { code: "upstream_unavailable" } });
+    expect(await findBusinessPage({ tax_id: "9999999994" }, deps, {})).toMatchObject({ ok: false, error: { code: "upstream_unavailable" } });
     vi.stubGlobal("fetch", vi.fn(async () => json({ hello: 1 })));
-    expect(await findBusinessPage({ tax_id: "12345674" }, deps, {})).toMatchObject({ ok: false, error: { code: "upstream_unexpected" } });
+    expect(await findBusinessPage({ tax_id: "9999999994" }, deps, {})).toMatchObject({ ok: false, error: { code: "upstream_unexpected" } });
   });
 });

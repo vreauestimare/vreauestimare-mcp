@@ -27,10 +27,10 @@ describe("callUpstream", () => {
     const global = vi.fn();
     vi.stubGlobal("fetch", global);
     const binding = vi.fn(async (_req: Request) => json(OK_EMPTY));
-    await callUpstream({ PORTAL: { fetch: binding }, PORTAL_KEY: "k-test" }, "/api/agent/firme", { cui: "12345674" }, { ip: "2001:db8::1" });
+    await callUpstream({ PORTAL: { fetch: binding }, PORTAL_KEY: "k-test" }, "/api/agent/firme", { cui: "9999999994" }, { ip: "2001:db8::1" });
     expect(global).not.toHaveBeenCalled();
     const req = binding.mock.calls[0]![0];
-    expect(req.url).toBe("https://cont.vreauestimare.ro/api/agent/firme?cui=12345674");
+    expect(req.url).toBe("https://cont.vreauestimare.ro/api/agent/firme?cui=9999999994");
     expect(req.headers.get("X-Agent-Proxy-Key")).toBe("k-test");
     expect(req.headers.get("X-Agent-Client-IP")).toBe("2001:db8::1");
     expect(req.headers.get("X-Agent-Client")).toBeNull();
@@ -40,8 +40,8 @@ describe("callUpstream", () => {
     const f = vi.fn(async () => json(OK_EMPTY));
     vi.stubGlobal("fetch", f);
     const binding = vi.fn();
-    await callUpstream({ PORTAL: { fetch: binding } }, "/api/agent/firme", { cui: "12345674" }, {});
-    await callUpstream({ PORTAL_KEY: "k" }, "/api/agent/firme", { cui: "12345674" }, {});
+    await callUpstream({ PORTAL: { fetch: binding } }, "/api/agent/firme", { cui: "9999999994" }, {});
+    await callUpstream({ PORTAL_KEY: "k" }, "/api/agent/firme", { cui: "9999999994" }, {});
     expect(binding).not.toHaveBeenCalled();
     expect(f).toHaveBeenCalledTimes(2);
     expect(lastRequest(f).headers.get("X-Agent-Proxy-Key")).toBeNull();

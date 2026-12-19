@@ -8,6 +8,9 @@ export const SERVER_VERSION = "0.1.0";
 /** The public HTTP API this server forwards to. */
 export const UPSTREAM_BASE = "https://cont.vreauestimare.ro";
 
+/** The official deployment's own origin. A self-hosted copy sets PUBLIC_ORIGIN in wrangler.toml instead. */
+export const PUBLIC_ORIGIN = "https://mcp.vreauestimare.ro";
+
 export const SITE_URL = "https://vreauestimare.ro";
 export const GUIDE_URL = "https://vreauestimare.ro/ghiduri/inscriere-firma/";
 export const REPO_URL = "https://github.com/Gaiafeel/vreauestimare-mcp";
