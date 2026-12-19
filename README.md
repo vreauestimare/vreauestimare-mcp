@@ -2,8 +2,8 @@
 
 An open-source [Model Context Protocol](https://modelcontextprotocol.io) server that lets an AI assistant find a
 Romanian business's page on [VreauEstimare.ro](https://vreauestimare.ro), a directory of home-service businesses
-(builders, plumbers, electricians and similar trades), and get the link a person at the business opens in a browser
-to claim that page.
+(builders, plumbers, electricians and similar trades), and take the claim of that page up to the confirmation email,
+for a person at that business. The last step is always that person's, in a browser.
 
 Every business in the public Romanian business register can have a page on VreauEstimare.ro. This server is a thin,
 stateless proxy over the site's own public HTTP API (`https://cont.vreauestimare.ro/api/agent`). It holds no secrets
@@ -16,10 +16,13 @@ and no database, which is why the code can be public.
 ## What it does not do
 
 - It does not create accounts, sign in, or hold any credentials.
-- It stores nothing: no database, no cache, no logs of what is searched.
-- It cannot claim a page. Claiming is finished by a person at the business, in a browser: they show that the page
-  belongs to the business (through the business's email, phone or website) and accept the Terms. An assistant can
-  only hand them the link.
+- It stores nothing: no database, no cache, no logs of what is searched or sent.
+- It cannot finish a claim. Claiming is finished by a person at the business, in a browser: they open the link from
+  the confirmation email, read the Terms and press the button. No tool accepts the Terms or opens that link.
+- It cannot send an email to an address of the assistant's choosing. The confirmation link goes only to the business's
+  own email address as it appears on its page, or to an address on the domain of the business's website; after a badge
+  was found on the business's own website, the sign-in link goes to the address the person gives. The email is sent by
+  VreauEstimare.ro, with its own text.
 - It does not search by phone number or email address, and it refuses those as search keys.
 - It does not rank, reorder or promote results. Results come back in the order the site returns them.
 
@@ -29,12 +32,27 @@ and no database, which is why the code can be public.
 | --- | --- | --- |
 | `find_business_page` | read-only | Finds a business's page by Romanian tax id (CUI), or by name and town. Returns the page URL, the page's state (`claimable`, `has_account`, `not_claimable_online`, `inactive_in_register`), the claim link when there is one, the next step in English and in Romanian, and the guide URL. |
 
-Input: either `{ "tax_id": "RO9999999994" }`, or `{ "name": "Exemplu SRL", "town": "Iași" }`. Errors are returned as
-tool errors with a `next_action` field that says what to do (for example, wait N seconds after a rate limit, or check
-the spelling of the town).
+| `start_business_page_claim` | read-only | Takes the `claim_url` of a result. Returns the page's state, the ways the business can prove the page is its own (`business_email`, `domain_email`, `website_badge`, and `whatsapp` or `business_document`, which only a person can do in a browser) and a ticket, valid 7 days, for the next tools. Sends nothing. |
+| `send_claim_email` | writes | Makes VreauEstimare.ro send one email with the confirmation link. Without a badge proof, only to the business's own address as on its page, or to an address on the domain of the business's website; any other address is refused and nothing is sent. With a badge proof, the sign-in link goes to the address the person gives. |
+| `verify_website_badge` | read-only | Checks that the HTML snippet from the claim's start is on a page of the business's own website. VreauEstimare.ro reads that page once. Returns a proof, valid one hour, for `send_claim_email`. |
+| `get_claim_status` | read-only | Returns the state of the page a ticket was issued for (`has_account` once the person finished the claim). |
 
-More tools (starting a claim, sending the confirmation link, checking a badge) will be added as the site's API grows.
-Each tool is one file in `src/tools/`.
+`find_business_page` input: either `{ "tax_id": "RO9999999994" }`, or `{ "name": "Exemplu SRL", "town": "Iași" }`.
+Errors are returned as tool errors with a `next_action` field that says what to do (for example, wait N seconds after
+a rate limit, or check the spelling of the town).
+
+A claim, end to end:
+
+1. `find_business_page` finds the page and its `claim_url`.
+2. `start_business_page_claim` returns the ways and a ticket.
+3. Either `send_claim_email` with the business's own email address, or the snippet goes on the business's website,
+   then `verify_website_badge`, then `send_claim_email` with the proof.
+4. The person at the business opens the link from the email in a browser, reads the Terms and presses the button.
+   This step has no tool.
+
+The ticket and the badge proof are opaque signed values from the site's API. The server keeps nothing between calls:
+the assistant passes them back. The find tool is `src/tools/find_business_page.ts`; the claim tools are
+`src/tools/claim.ts`.
 
 ## Connect
 
@@ -73,7 +91,7 @@ gemini extensions install <repository URL>
     {
       "type": "mcp",
       "server_label": "vreauestimare",
-      "server_description": "Find a Romanian business page on VreauEstimare.ro and its claim link.",
+      "server_description": "Find a Romanian business page on VreauEstimare.ro and claim it for a person at that business.",
       "server_url": "https://mcp.vreauestimare.ro/mcp"
     }
   ]
@@ -101,8 +119,10 @@ method not found.
 
 ## Data handled
 
-- **Sent to VreauEstimare.ro**: the search key (tax id, or name and town), and the name the MCP client says it has
-  (its self-reported `clientInfo` name, cleaned to letters, digits, space, `.`, `_` and `-`, at most 40 characters).
+- **Sent to VreauEstimare.ro**: the search key (tax id, or name and town); for a claim, the claim link, the ticket,
+  the email address the confirmation link should go to and the address of the page on the business's website; and the
+  name the MCP client says it has (its self-reported `clientInfo` name, cleaned to letters, digits, space, `.`, `_`
+  and `-`, at most 40 characters).
   The site applies its per-address rate limit to the address Cloudflare reports for the request. When the optional
   service binding and key are configured (see `wrangler.toml`), the client's IP address is also sent explicitly, in the
   `X-Agent-Client-IP` header, so the limit applies to each client rather than to this server.
@@ -124,7 +144,7 @@ npx wrangler deploy
 ```
 
 A self-hosted copy needs no secret: it calls the public API with a plain `fetch()`. All users of one copy share the
-API's per-address limit (20 searches an hour per address at the time of writing). Edit `wrangler.toml` to set your
+API's per-address limits (20 searches, 20 claim starts and 5 emails an hour per address at the time of writing). Edit `wrangler.toml` to set your
 own route, and remove the `[[ratelimits]]` block if you do not want this server's own per-address limit.
 
 To run it locally: `npm run dev`, then point a client at `http://127.0.0.1:8787/mcp`. `scripts/smoke.mjs` connects
@@ -146,12 +166,14 @@ MIT. See [LICENSE](LICENSE).
 ## Pe scurt, în română
 
 **VreauEstimare pentru firme** este un server MCP open source prin care un asistent AI (Claude, ChatGPT, Gemini,
-Grok și altele) găsește pagina unei firme pe VreauEstimare.ro după CUI sau după nume și oraș, și primește linkul pe
-care omul de la firmă îl deschide în browser ca să revendice pagina.
+Grok și altele) găsește pagina unei firme pe VreauEstimare.ro după CUI sau după nume și oraș și duce revendicarea
+ei până la emailul de confirmare, pentru omul de la firmă.
 
 - Nu cere cont, parolă sau cheie API și nu păstrează nimic: nici bază de date, nici jurnal al căutărilor.
-- Nu poate revendica singur o pagină. Revendicarea o termină un om de la firmă, în browser: arată că pagina e a
-  firmei, prin emailul, telefonul sau site-ul firmei, și acceptă Termenii.
+- Nu poate termina singur o revendicare. Ultimul pas îl face omul de la firmă, în browser: deschide linkul din
+  emailul de confirmare, citește Termenii și apasă butonul.
+- Nu poate trimite emailul la o adresă aleasă de asistent: linkul de confirmare pleacă doar la adresa firmei din
+  pagina ei sau la o adresă pe domeniul site-ului firmei.
 - Nu caută după telefon sau adresă de email.
 - Nu schimbă ordinea rezultatelor și nu promovează nimic.
 

@@ -70,14 +70,15 @@ export function bindingMode(env: Env): boolean {
 }
 
 /**
- * GET `path` (with `params`) on the API and return the raw response. Throws only on network failure or timeout;
- * HTTP error statuses come back as responses for the caller to map.
+ * GET `path` (with `params`) on the API, or POST `body` to it as JSON when one is given, and return the raw response.
+ * Throws only on network failure or timeout; HTTP error statuses come back as responses for the caller to map.
  */
 export async function callUpstream(
   env: Env,
   path: string,
   params: Record<string, string>,
   caller: Caller,
+  body?: Record<string, string>,
 ): Promise<Response> {
   const url = new URL(path, UPSTREAM_BASE);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
@@ -86,6 +87,11 @@ export async function callUpstream(
   if (caller.clientName) headers.set(HEADER_CLIENT_NAME, caller.clientName);
 
   const init: RequestInit = { method: "GET", headers, redirect: "manual", signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) };
+  if (body) {
+    headers.set("Content-Type", "application/json");
+    init.method = "POST";
+    init.body = JSON.stringify(body);
+  }
 
   if (bindingMode(env)) {
     headers.set(HEADER_PROXY_KEY, env.PORTAL_KEY!);

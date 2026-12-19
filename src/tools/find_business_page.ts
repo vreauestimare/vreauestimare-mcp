@@ -75,7 +75,7 @@ export function siteLink(raw: string): string | null {
   }
 }
 
-const siteUrl = z.string().max(500).transform((s, ctx) => {
+export const siteUrl = z.string().max(500).transform((s, ctx) => {
   const href = siteLink(s);
   if (href) return href;
   ctx.addIssue({ code: "custom", message: "not a link on vreauestimare.ro" });
@@ -83,7 +83,7 @@ const siteUrl = z.string().max(500).transform((s, ctx) => {
 });
 
 /** Text from the API (a business name is text its owner or a public register wrote): one line, capped, no control characters. */
-const plainText = (max: number) => z.string().max(max).transform((s) => s.replace(/\p{Cc}+/gu, " ").trim());
+export const plainText = (max: number) => z.string().max(max).transform((s) => s.replace(/\p{Cc}+/gu, " ").trim());
 
 const upstreamOk = z.object({
   ok: z.literal(true),
@@ -142,7 +142,7 @@ export function mapSuccess(body: unknown): Output | null {
   return { searched, results, next_step: nextStepEn(results, searched.by), next_step_ro: u.urmatorul_pas, guide_url: u.ghid };
 }
 
-const RETRY_LATER: ToolError = {
+export const RETRY_LATER: ToolError = {
   code: "upstream_unavailable",
   message: "The VreauEstimare.ro search is not available right now.",
   next_action: "Try again in a few minutes with the same input.",
@@ -203,7 +203,7 @@ export function mapError(status: number, body: unknown, retryAfterHeader: string
 }
 
 /** The response's JSON, or undefined when it is not JSON or is larger than the API's answers ever are. */
-async function readJson(res: Response): Promise<unknown> {
+export async function readJson(res: Response): Promise<unknown> {
   try {
     if (Number(res.headers.get("Content-Length") ?? "0") > MAX_UPSTREAM_BYTES) {
       await res.body?.cancel();

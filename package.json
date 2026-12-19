@@ -1,6 +1,6 @@
 {
   "name": "vreauestimare-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "dependencies": {
@@ -15,7 +15,7 @@
     "vitest": "5.1.2",
     "wrangler": "4.176.0"
   },
-  "description": "VreauEstimare pentru firme: a stateless MCP server that finds a Romanian business page on VreauEstimare.ro and its claim link.",
+  "description": "VreauEstimare pentru firme: a stateless MCP server that finds a Romanian business page on VreauEstimare.ro and takes its claim up to the confirmation email.",
   "license": "MIT",
   "scripts": {
     "dev": "wrangler dev --port 8787",

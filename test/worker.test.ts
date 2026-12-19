@@ -6,7 +6,8 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker, { type Env } from "../src/index";
 import { outputSchema } from "../src/tools/find_business_page";
-import { json, OK_BY_TAX_ID } from "./fixtures";
+import { sendOutput, startOutput } from "../src/tools/claim";
+import { json, OK_BY_TAX_ID, SENT, START_OPEN, TICKET } from "./fixtures";
 
 const BASE = "https://mcp.example.test";
 const CLIENT_IP = "203.0.113.9";
@@ -55,14 +56,19 @@ async function exerciseEra(mode: "legacy" | { pin: string }) {
   const client = await connect(env, mode);
 
   const { tools } = await client.listTools();
-  expect(tools.map((t) => t.name)).toEqual(["find_business_page"]);
-  const tool = tools[0]!;
-  expect(tool.name.length).toBeLessThanOrEqual(64);
-  expect(tool.title).toBeTruthy();
-  expect(tool.description).toBeTruthy();
-  expect(tool.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
-  expect(tool.outputSchema).toMatchObject({ type: "object" });
-  expect(tool.inputSchema).toMatchObject({ type: "object", additionalProperties: false });
+  expect(tools.map((t) => t.name)).toEqual(["find_business_page", "start_business_page_claim", "send_claim_email", "verify_website_badge", "get_claim_status"]);
+  for (const tool of tools) {
+    expect(tool.name.length).toBeLessThanOrEqual(64);
+    expect(tool.title).toBeTruthy();
+    expect(tool.description).toBeTruthy();
+    expect(tool.outputSchema).toMatchObject({ type: "object" });
+    expect(tool.inputSchema).toMatchObject({ type: "object", additionalProperties: false });
+    // Only the tool that makes an email leave is not read-only; nothing here deletes or overwrites.
+    expect(tool.annotations?.readOnlyHint, tool.name).toBe(tool.name !== "send_claim_email");
+    expect(tool.annotations?.destructiveHint, tool.name).toBe(false);
+    expect(tool.annotations?.openWorldHint, tool.name).toBe(true);
+  }
+  expect(tools[0]!.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
 
   const result = await client.callTool({ name: "find_business_page", arguments: { tax_id: "RO9999999994" } });
   expect(result.isError).toBeFalsy();
@@ -169,6 +175,36 @@ function modernRequest(method: string, params: Record<string, unknown>, headers:
   };
   return new Request(`${BASE}/mcp`, { method: "POST", headers: h, body: JSON.stringify(body), ...extra });
 }
+
+describe("the claim tools through the official SDK client", () => {
+  it("start, then the email: JSON bodies to the claim routes, with the declared client name and the client's address", async () => {
+    const upstream = vi.fn(async (req: Request) => (new URL(req.url).pathname.endsWith("/email") ? json(SENT) : json(START_OPEN)));
+    const env: Env = { PORTAL: { fetch: upstream }, PORTAL_KEY: "test-key" };
+    const client = await connect(env, { pin: MODERN });
+
+    const started = await client.callTool({ name: "start_business_page_claim", arguments: { claim_url: "https://cont.vreauestimare.ro/revendica/123?src=asistent" } });
+    expect(started.isError).toBeFalsy();
+    const start = startOutput.parse(started.structuredContent);
+    expect(start.ticket).toBe(TICKET);
+    const first = upstream.mock.calls[0]![0];
+    expect([first.method, new URL(first.url).pathname, first.headers.get("Content-Type")]).toEqual(["POST", "/api/agent/revendicare", "application/json"]);
+    expect(await first.json()).toEqual({ firma: "https://cont.vreauestimare.ro/revendica/123?src=asistent", agent: "Example Client" });
+    expect(first.headers.get("X-Agent-Client-IP")).toBe(CLIENT_IP);
+
+    const sent = await client.callTool({ name: "send_claim_email", arguments: { ticket: start.ticket!, email: "office@exemplu.test" } });
+    expect(sent.isError).toBeFalsy();
+    expect(sendOutput.parse(sent.structuredContent).sent_to).toBe("o***@exemplu.test");
+    const second = upstream.mock.calls[1]![0];
+    expect(new URL(second.url).pathname).toBe("/api/agent/revendicare/email");
+    expect(await second.json()).toEqual({ bilet: TICKET, email: "office@exemplu.test" });
+
+    // An argument the tool does not take is refused before anything is sent.
+    const extra = await client.callTool({ name: "get_claim_status", arguments: { ticket: TICKET, accept_terms: true } }).catch((e: unknown) => ({ isError: true, e }));
+    expect(extra.isError).toBe(true);
+    expect(upstream).toHaveBeenCalledTimes(2);
+    await client.close();
+  });
+});
 
 describe("transport rules over raw HTTP", () => {
   it("answers server/discover with the current revision and the server's name", async () => {
