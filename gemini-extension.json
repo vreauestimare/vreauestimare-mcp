@@ -1,0 +1,10 @@
+{
+  "name": "vreauestimare-pentru-firme",
+  "version": "0.1.0",
+  "mcpServers": {
+    "vreauestimare": {
+      "httpUrl": "https://mcp.vreauestimare.ro/mcp"
+    }
+  },
+  "contextFileName": "skills/claim-business-page/SKILL.md"
+}

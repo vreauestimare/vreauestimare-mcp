@@ -1,0 +1,52 @@
+import { CONTACT_EMAIL, GUIDE_URL, REPO_URL, SERVER_TITLE, SERVER_TITLE_EN } from "./meta";
+import { TOOLS } from "./tools";
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** The short human-readable page served at `/`. */
+export function homePage(origin: string): string {
+  const endpoint = `${origin}/mcp`;
+  const tools = TOOLS.map(
+    (t) => `<li><code>${esc(t.name)}</code> (${t.readOnly ? "read-only" : "writes"}): ${esc(t.summary)}</li>`,
+  ).join("\n      ");
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(SERVER_TITLE)}</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font: 16px/1.55 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 16px; }
+    code { font-size: 0.95em; overflow-wrap: anywhere; }
+    h2 { margin-top: 2rem; font-size: 1.15rem; }
+  </style>
+</head>
+<body>
+  <h1>${esc(SERVER_TITLE)}</h1>
+  <p>${esc(SERVER_TITLE_EN)}: an open-source MCP server that lets an AI assistant find a Romanian business's page on
+  VreauEstimare.ro and get the link a person at the business opens in a browser to claim it.
+  It needs no account and no key. It stores nothing.</p>
+  <p>MCP endpoint (Streamable HTTP): <code>${esc(endpoint)}</code></p>
+  <h2>Tools</h2>
+  <ul>
+      ${tools}
+  </ul>
+  <p>Claiming a page is always finished by a person at the business, in a browser: they show that the page belongs to
+  the business and accept the Terms. This server cannot do that step.</p>
+  <h2 lang="ro">Pe scurt</h2>
+  <p lang="ro">Server MCP open source prin care un asistent AI găsește pagina unei firme pe VreauEstimare.ro și linkul
+  pe care omul de la firmă îl deschide în browser ca să o revendice. Nu cere cont și nu păstrează date.
+  Ghidul pentru firme: <a href="${esc(GUIDE_URL)}">${esc(GUIDE_URL)}</a></p>
+  <h2>Links</h2>
+  <ul>
+    <li>Source code: <a href="${esc(REPO_URL)}">${esc(REPO_URL)}</a></li>
+    <li>Guide for businesses (Romanian): <a href="${esc(GUIDE_URL)}">${esc(GUIDE_URL)}</a></li>
+    <li>Security contact: <a href="mailto:${esc(CONTACT_EMAIL)}">${esc(CONTACT_EMAIL)}</a></li>
+  </ul>
+</body>
+</html>
+`;
+}
+
+export const ROBOTS_TXT = "User-agent: *\nDisallow: /mcp\nAllow: /\n";

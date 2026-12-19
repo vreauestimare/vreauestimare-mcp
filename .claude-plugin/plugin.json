@@ -1,0 +1,15 @@
+{
+  "name": "vreauestimare-pentru-firme",
+  "displayName": "VreauEstimare pentru firme",
+  "version": "0.1.0",
+  "description": "Find a Romanian business's page on VreauEstimare.ro and the link a person at the business opens to claim it.",
+  "author": {
+    "name": "VreauEstimare.ro",
+    "email": "contact@vreauestimare.ro",
+    "url": "https://vreauestimare.ro"
+  },
+  "homepage": "https://mcp.vreauestimare.ro/",
+  "repository": "https://github.com/vreauestimare/vreauestimare-mcp",
+  "license": "MIT",
+  "keywords": ["mcp", "romania", "business-directory", "home-services"]
+}

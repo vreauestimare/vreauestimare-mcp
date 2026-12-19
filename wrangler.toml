@@ -1,0 +1,28 @@
+# VreauEstimare pentru firme: MCP server on Cloudflare Workers.
+# Everything below works for a self-hosted copy except the parts marked "official deployment".
+name = "ve-mcp"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+# No Workers Logs: this server does not record requests or their content.
+[observability]
+enabled = false
+
+# The custom domain. The owner enables it at deploy time.
+# routes = [{ pattern = "mcp.vreauestimare.ro", custom_domain = true }]
+
+# This server's own light per-address limit (requests to /mcp per minute, per Cloudflare location).
+# namespace_id is any integer unique within the Cloudflare account; nothing has to be created for it.
+# Remove this block to run without the limit.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "7301"
+simple = { limit = 60, period = 60 }
+
+# Official deployment only: forward through a service binding to the API's Worker, together with the
+# PORTAL_KEY secret (`wrangler secret put PORTAL_KEY`), so the API can rate-limit each MCP client by its own
+# address. Without both, the server calls the public API with a plain fetch().
+# [[services]]
+# binding = "PORTAL"
+# service = "ve-partners"
