@@ -198,8 +198,42 @@ describe("input and snippet checks", () => {
 });
 
 describe("the tool list", () => {
-  it("says prices, plans and Terms acceptance nowhere, and marks only the email tool as writing", () => {
+  it("says prices and plans only in the plans tool, Terms acceptance nowhere, and marks only the email tool as writing", () => {
     expect(TOOLS.filter((t) => !t.readOnly).map((t) => t.name)).toEqual(["send_claim_email"]);
-    for (const t of TOOLS) expect(`${t.title} ${t.summary}`, t.name).not.toMatch(/price|plan|verified|lei\b|accepts? the terms/i);
+    for (const t of TOOLS) {
+      expect(`${t.title} ${t.summary}`, t.name).not.toMatch(/accepts? the terms/i);
+      if (t.name !== "get_business_page_plans") expect(`${t.title} ${t.summary}`, t.name).not.toMatch(/price|plan|verified|lei\b/i);
+    }
+  });
+});
+
+describe("get_business_page_plans", () => {
+  const PLANS = {
+    ok: true,
+    planuri: [
+      { cod: "gratuit", nume: "Gratuit", gratuit: true, pret_lunar: null, include: ["Pagina firmei pe site"] },
+      { cod: "verified", nume: "Verified", gratuit: false, pret_lunar: { suma: 195, moneda: "lei", perioada: "lună" }, include_in_plus: ["Deasupra tuturor firmelor gratuite"] },
+    ],
+    cum_se_alege: "Omul de la firmă alege planul din contul firmei.",
+    termeni: "https://vreauestimare.ro/termeni-si-conditii/#abonamente-specialisti",
+  };
+
+  it("passes on the site's rows and price, and says where the exact price is when there is none", async () => {
+    const { getPlans, mapPlans, outputSchema: plansOutput } = await import("../src/tools/plans");
+    const out = mapPlans(PLANS)!;
+    expect(plansOutput.safeParse(out).success).toBe(true);
+    expect(out.plans).toEqual([
+      { code: "free", name: "Gratuit", free: true, monthly_price: null, price_note_ro: null, includes_ro: ["Pagina firmei pe site"] },
+      { code: "verified", name: "Verified", free: false, monthly_price: { amount: 195, currency: "RON" }, price_note_ro: null, includes_ro: ["Deasupra tuturor firmelor gratuite"] },
+    ]);
+    const noPrice = mapPlans({ ...PLANS, planuri: [{ ...PLANS.planuri[1], pret_lunar: null, pret_nota: "Prețul exact se vede la plată." }] })!;
+    expect([noPrice.plans[0]!.monthly_price, noPrice.plans[0]!.price_note_ro]).toEqual([null, "Prețul exact se vede la plată."]);
+    expect(mapPlans({ ...PLANS, termeni: "https://exemplu.com/" })).toBeNull();
+    const calls = upstream(() => json(PLANS));
+    expect((await getPlans(deps, caller)).ok).toBe(true);
+    expect([calls[0]!.method, calls[0]!.url.pathname, calls[0]!.url.search]).toEqual(["GET", "/api/agent/planuri", ""]);
+    upstream(() => json({ ok: false, cod: "oprit", eroare: "x" }, 404));
+    const off = await getPlans(deps, caller);
+    expect(!off.ok && off.error.code).toBe("plans_switched_off");
   });
 });

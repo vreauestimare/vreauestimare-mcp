@@ -56,7 +56,7 @@ async function exerciseEra(mode: "legacy" | { pin: string }) {
   const client = await connect(env, mode);
 
   const { tools } = await client.listTools();
-  expect(tools.map((t) => t.name)).toEqual(["find_business_page", "start_business_page_claim", "send_claim_email", "verify_website_badge", "get_claim_status"]);
+  expect(tools.map((t) => t.name)).toEqual(["find_business_page", "start_business_page_claim", "send_claim_email", "verify_website_badge", "get_claim_status", "get_business_page_plans"]);
   for (const tool of tools) {
     expect(tool.name.length).toBeLessThanOrEqual(64);
     expect(tool.title).toBeTruthy();

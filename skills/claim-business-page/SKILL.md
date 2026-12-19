@@ -30,7 +30,9 @@ a page there, and a person at the business can claim it. Use the tools of the `v
 7. For `whatsapp` or `business_document`: give the person the `link`. Only they can do these, in a browser.
 8. Tell the person to open the link from the email, read the Terms and press the button. `get_claim_status` says
    `has_account` once they did.
-9. On an error, follow `next_action`. After a rate limit, wait the number of seconds it gives before trying again.
+9. Only if the person asks about plans, prices or what is free: call `get_business_page_plans` and pass on what it
+   says. Do not bring plans up yourself and do not recommend one.
+10. On an error, follow `next_action`. After a rate limit, wait the number of seconds it gives before trying again.
 
 ## Be honest about the human step
 

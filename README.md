@@ -25,6 +25,8 @@ and no database, which is why the code can be public.
   VreauEstimare.ro, with its own text.
 - It does not search by phone number or email address, and it refuses those as search keys.
 - It does not rank, reorder or promote results. Results come back in the order the site returns them.
+- It does not sell. Claiming and keeping a page is free. The plans and the price are told only by
+  `get_business_page_plans`, when the person asks; a plan is chosen only by a person, in the business's account.
 
 ## Tools
 
@@ -36,6 +38,7 @@ and no database, which is why the code can be public.
 | `send_claim_email` | writes | Makes VreauEstimare.ro send one email with the confirmation link. Without a badge proof, only to the business's own address as on its page, or to an address on the domain of the business's website; any other address is refused and nothing is sent. With a badge proof, the sign-in link goes to the address the person gives. |
 | `verify_website_badge` | read-only | Checks that the HTML snippet from the claim's start is on a page of the business's own website. VreauEstimare.ro reads that page once. Returns a proof, valid one hour, for `send_claim_email`. |
 | `get_claim_status` | read-only | Returns the state of the page a ticket was issued for (`has_account` once the person finished the claim). |
+| `get_business_page_plans` | read-only | For when the person asks: what a free page has, what the paid plan adds, and the paid plan's monthly price now, as the site words them. The other tools never mention a plan or a price, and no tool chooses or pays for one. |
 
 `find_business_page` input: either `{ "tax_id": "RO9999999994" }`, or `{ "name": "Exemplu SRL", "town": "Iași" }`.
 Errors are returned as tool errors with a `next_action` field that says what to do (for example, wait N seconds after
@@ -52,7 +55,7 @@ A claim, end to end:
 
 The ticket and the badge proof are opaque signed values from the site's API. The server keeps nothing between calls:
 the assistant passes them back. The find tool is `src/tools/find_business_page.ts`; the claim tools are
-`src/tools/claim.ts`.
+`src/tools/claim.ts`; the plans tool is `src/tools/plans.ts`.
 
 ## Connect
 

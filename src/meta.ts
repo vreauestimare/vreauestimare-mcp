@@ -20,4 +20,5 @@ export const SERVER_INSTRUCTIONS =
   "Tools for a person at a Romanian business to find the business's page on VreauEstimare.ro and to claim it: find the page, " +
   "start the claim, then prove the page belongs to the business through the business's own email address or website. " +
   "Act only for a person at that business, with the details that person gives. The claim is always finished by that person " +
-  "in a browser: they open the emailed link, read the Terms and press the button. No tool does that step.";
+  "in a browser: they open the emailed link, read the Terms and press the button. No tool does that step. " +
+  "Claiming and keeping a page is free. Speak of plans or prices only when the person asks, with get_business_page_plans.";
