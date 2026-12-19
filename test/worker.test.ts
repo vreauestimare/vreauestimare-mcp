@@ -70,11 +70,12 @@ async function exerciseEra(mode: "legacy" | { pin: string }) {
     expect(tool.outputSchema).toMatchObject({ type: "object" });
     expect(tool.inputSchema).toMatchObject({ type: "object", additionalProperties: false });
     // Every tool states all its annotations. Only the two that make an email leave are not read-only, and neither is
-    // idempotent; nothing here deletes or overwrites; every tool reaches VreauEstimare.ro.
+    // idempotent. They are also the only ones marked destructive: an email cannot be taken back, so a client asks first.
+    // Nothing here deletes or overwrites; every tool reaches VreauEstimare.ro.
     const sendsEmail = tool.name === "send_claim_email" || tool.name === "send_signup_email";
     expect(tool.annotations?.title, tool.name).toBe(tool.title);
     expect(tool.annotations?.readOnlyHint, tool.name).toBe(!sendsEmail);
-    expect(tool.annotations?.destructiveHint, tool.name).toBe(false);
+    expect(tool.annotations?.destructiveHint, tool.name).toBe(sendsEmail);
     expect(tool.annotations?.openWorldHint, tool.name).toBe(true);
     expect(typeof tool.annotations?.idempotentHint, tool.name).toBe("boolean");
     if (sendsEmail) expect(tool.annotations?.idempotentHint, tool.name).toBe(false);
@@ -84,14 +85,14 @@ async function exerciseEra(mode: "legacy" | { pin: string }) {
   expect(hints).toEqual({
     find_business_page: [true, false, true, true],
     start_business_page_claim: [true, false, true, true],
-    send_claim_email: [false, false, false, true],
+    send_claim_email: [false, true, false, true],
     verify_website_badge: [true, false, false, true],
     get_claim_status: [true, false, true, true],
     get_business_page_plans: [true, false, true, true],
     list_signup_options: [true, false, true, true],
     start_business_signup: [true, false, true, true],
     check_business_signup: [true, false, true, true],
-    send_signup_email: [false, false, false, true],
+    send_signup_email: [false, true, false, true],
     get_signup_status: [true, false, true, true],
   });
   // The sign-up and claim tools never speak of a price or a plan (only the plans tool does); the tools that take data about a

@@ -1,7 +1,7 @@
 {
   "name": "vreauestimare-pentru-firme",
   "displayName": "VreauEstimare pentru firme",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Find a Romanian business's page on VreauEstimare.ro and take its claim up to the confirmation email, or sign up a business that has no page yet, for a person at that business.",
   "author": {
     "name": "VreauEstimare.ro",

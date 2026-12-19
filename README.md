@@ -85,8 +85,9 @@ the assistant passes them back, and a ticket is never logged or put in an error 
 `src/tools/signup.ts`; the plans tool is `src/tools/plans.ts`.
 
 Every tool states its annotations (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
-All of them are open-world (they reach VreauEstimare.ro) and none is destructive. Only `send_claim_email` and
-`send_signup_email` are not read-only, because each makes the site send an email; neither is idempotent.
+All of them are open-world (they reach VreauEstimare.ro) and none deletes or overwrites anything. Only `send_claim_email` and
+`send_signup_email` are not read-only, because each makes the site send an email; neither is idempotent, and both state
+`destructiveHint: true`, since an email cannot be taken back and a client should ask the person first.
 
 ## Connect
 

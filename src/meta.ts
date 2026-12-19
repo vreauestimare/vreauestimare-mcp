@@ -3,7 +3,7 @@
 export const SERVER_NAME = "vreauestimare-pentru-firme";
 export const SERVER_TITLE = "VreauEstimare pentru firme";
 export const SERVER_TITLE_EN = "VreauEstimare for businesses";
-export const SERVER_VERSION = "0.3.0";
+export const SERVER_VERSION = "0.3.1";
 
 /** The public HTTP API this server forwards to. */
 export const UPSTREAM_BASE = "https://cont.vreauestimare.ro";
