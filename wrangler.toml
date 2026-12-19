@@ -10,8 +10,8 @@ preview_urls = false
 [observability]
 enabled = false
 
-# The custom domain. The owner enables it at deploy time.
-# routes = [{ pattern = "mcp.vreauestimare.ro", custom_domain = true }]
+# The official deployment's address. A self-hosted copy replaces it with its own (and sets PUBLIC_ORIGIN below).
+routes = [{ pattern = "mcp.vreauestimare.ro", custom_domain = true }]
 
 # This server's own light per-address limit (requests to /mcp per minute, per Cloudflare location).
 # namespace_id is any integer unique within the Cloudflare account; nothing has to be created for it.
