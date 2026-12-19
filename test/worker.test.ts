@@ -454,6 +454,7 @@ describe("other routes", () => {
     expect(html).toContain(`${BASE}/mcp`);
     expect(html).toContain('<a href="https://vreauestimare.ro/">https://vreauestimare.ro/</a>');
     expect(html).toContain("https://vreauestimare.ro/ghiduri/inscriere-firma/");
+    expect(html).toContain('<a href="https://vreauestimare.ro/politica-confidentialitate/#asistenti-ai">');
   });
   it("serves robots.txt and 404 elsewhere, including /.well-known/ for now", async () => {
     expect(await (await serve(new Request(`${BASE}/robots.txt`), {})).text()).toContain("Disallow: /mcp");

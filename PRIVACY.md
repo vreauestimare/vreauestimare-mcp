@@ -1,7 +1,8 @@
 # Privacy
 
-**DRAFT: the site's own privacy policy is the authority.** This page describes only what this MCP server
-processes. VreauEstimare.ro's privacy policy governs the data the site itself handles.
+This page describes only what this MCP server processes. The data the site itself handles is governed by
+VreauEstimare.ro's privacy policy, which has a paragraph about sign-up and claim through an AI assistant:
+https://vreauestimare.ro/politica-confidentialitate/#asistenti-ai (in Romanian).
 
 ## What the server receives
 

@@ -167,7 +167,7 @@ method not found.
   writes no request content to the console.
 - **Cookies**: none.
 
-See [PRIVACY.md](PRIVACY.md).
+See [PRIVACY.md](PRIVACY.md) and the site's privacy policy, https://vreauestimare.ro/politica-confidentialitate/#asistenti-ai (in Romanian).
 
 ## Self-hosting
 
