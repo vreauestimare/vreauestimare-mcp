@@ -6,12 +6,12 @@ compatibility_date = "2026-12-01"
 workers_dev = false
 preview_urls = false
 
+# The official deployment's address. A self-hosted copy replaces it with its own (and sets PUBLIC_ORIGIN below).
+routes = [{ pattern = "mcp.vreauestimare.ro", custom_domain = true }]
+
 # No Workers Logs: this server does not record requests or their content.
 [observability]
 enabled = false
-
-# The official deployment's address. A self-hosted copy replaces it with its own (and sets PUBLIC_ORIGIN below).
-routes = [{ pattern = "mcp.vreauestimare.ro", custom_domain = true }]
 
 # This server's own light per-address limit (requests to /mcp per minute, per Cloudflare location).
 # namespace_id is any integer unique within the Cloudflare account; nothing has to be created for it.
