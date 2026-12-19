@@ -59,9 +59,9 @@ const FIELDS = [
   { name: "address", where: "details", required: true, rule: "The business's address, 5 to 300 characters." },
   { name: "phone", where: "details", required: true, rule: "The business's phone number, at least 7 digits, at most 40 characters." },
   { name: "short_description", where: "details", required: true, rule: "What the business does, 20 to 500 characters." },
-  { name: "whatsapp", where: "details", required: false, rule: "da or nu (Romanian for yes or no): whether clients can write on WhatsApp at that phone number. Default nu." },
+  { name: "whatsapp", where: "details", required: false, rule: "da or nu (Romanian for yes or no): whether clients can write on WhatsApp at that phone number. Ask the person; leave it out if unsure (the default is nu)." },
   { name: "website", where: "details", required: false, rule: "The business's website, at most 300 characters." },
-  { name: "long_description", where: "details", required: false, rule: "A longer description. The rest can be written later by the person, in the business's account." },
+  { name: "long_description", where: "details", required: false, rule: "A longer description, best left out: the whole request is limited to about 4 KB. The person can write it later, in the business's account." },
   { name: "email", where: "email", required: true, rule: "A separate input, not part of details: the email address of the person at the business. The confirmation link goes there." },
 ] as const;
 
@@ -101,7 +101,7 @@ const SEND_UNCONFIRMED: ToolError = {
   message: "The answer of VreauEstimare.ro to the send was lost or not understood, so it is not known whether the email was sent.",
   next_action:
     "Do not send again at once. Ask the person to look for the email in Inbox and Spam. If it is there, they open the link. " +
-    "If it is not there after a few minutes, call the tool again with the same input: only one email a day is sent for one business.",
+    "If it is not there after a few minutes, tell the person, then call the tool again with the same input: only one email a day is sent for one business.",
 };
 
 const BAD_TICKET: ToolError = {
@@ -212,7 +212,9 @@ export function mapSignupError(status: number, body: unknown, retryAfterHeader: 
         code: "business_has_page",
         message:
           "A page for this business already exists on VreauEstimare.ro (found by its tax id, or by the phone number in the same town and field of activity), so it is not signed up a second time.",
-        next_action: `Claim the page instead: call ${FIND} with the tax id, and when the result can be claimed continue with ${CLAIM_START} and the claim_url of the result.`,
+        next_action:
+          `Claim the page instead: call ${FIND} with the tax id, and when the result can be claimed continue with ${CLAIM_START} and the claim_url of the result. ` +
+          `The page can be matched by its phone number, so the tax id search may find nothing: then search by name and town. If there is still no page, a person at the business writes to ${CONTACT_EMAIL}. Do not retry the sign-up.`,
       };
     case "inscriere_confirmata":
       return {
@@ -236,13 +238,13 @@ export function mapSignupError(status: number, body: unknown, retryAfterHeader: 
       return {
         code: "invalid_details",
         message: "Some details were refused by the site's checks, so nothing was sent.",
-        next_action: `Call ${CHECK} with the same details to see which fields to fix, ask the person for the right values, then send again. Never guess a value.`,
+        next_action: `Call ${CHECK} with the same ticket, the same details and the email address, to see which fields to fix (the email address too can be the problem), ask the person for the right values, then send again. Never guess a value.`,
       };
     case "inscriere_deja_trimisa":
       return {
         code: "signup_already_sent",
         message: "The sign-up of this business was already sent in the last 30 days, so no other email was sent.",
-        next_action: `The person at the business opens the link from the email they received. If you have the status_ticket from ${SEND}, call ${STATUS}.`,
+        next_action: `The person at the business opens the link from the email they received. If you have the status_ticket from ${SEND}, call ${STATUS}. Otherwise the person signs in at ${UPSTREAM_BASE}/login with their email address after confirming.`,
       };
     case "trimis_deja_azi":
       return {
@@ -330,7 +332,10 @@ export function mapLists(body: unknown): ListsOutput | null {
     towns: pick(p.data.orase),
     fields_of_activity: pick(p.data.domenii),
     fields: FIELDS.map((f) => ({ ...f })),
-    next_step: `Use the slugs of the person's town and field of activity. To sign up a business, call ${START} with its tax id.`,
+    next_step:
+      "Choose only an entry that matches what the person said, and ask the person to pick when two entries are close. " +
+      `If no entry matches their town or field, tell the person the business cannot be signed up through the assistant, and that they can sign up in a browser at ${UPSTREAM_BASE}/inscriere. Never pick the nearest entry to get on. ` +
+      `To sign up a business, call ${START} with its tax id.`,
   };
 }
 
@@ -367,7 +372,7 @@ export type StartOutput = z.infer<typeof startOutput>;
 const upstreamStart = z.object({
   ok: z.literal(true),
   firma: z.object({ cui: plainText(20), nume_oficial: plainText(300), oras: plainText(300).nullable() }),
-  campuri: z.record(z.string().max(40), plainText(400)),
+  campuri: z.record(z.string().regex(/^[a-z_]{1,40}$/), plainText(400)),
   bilet: z.string().regex(TOKEN),
   bilet_expira: plainText(40),
   urmatorul_pas: plainText(1000),
@@ -385,7 +390,7 @@ export function mapStart(body: unknown): StartOutput | null {
     ticket: u.bilet,
     ticket_expires_at: u.bilet_expira,
     next_step:
-      "Ask the person at the business for the details in fields. Do not invent any of them, and do not use the register's name or town in place of what the person says. " +
+      "Ask the person at the business for the details in fields. Do not invent any of them. The register's name and town are only for the person to confirm: use the business name and town as the person gives them. " +
       `Call ${LISTS} for the slugs of the town and the field of activity, then ${CHECK} with the details. ` +
       `When they pass, show the person the details and the email address, get their go-ahead, and only then call ${SEND}. ${PERSON_FINISHES}`,
     next_step_ro: u.urmatorul_pas,
@@ -414,13 +419,20 @@ const detailsInput = z
     niche_slug: z.string().max(80).optional().describe(`The slug of the field of activity, from ${LISTS}.`),
     address: z.string().max(400).optional().describe("The business's address, as the person gives it. Never invent one."),
     phone: z.string().max(60).optional().describe("The business's phone number, as the person gives it. Never invent one."),
-    whatsapp: z.string().max(10).optional().describe("da or nu: whether clients can write on WhatsApp at that phone number."),
+    whatsapp: z.string().max(10).optional().describe("da or nu: whether clients can write on WhatsApp at that phone number. Ask the person; leave it out if unsure."),
     website: z.string().max(400).optional().describe("The business's website, if the person has one."),
     short_description: z.string().max(700).optional().describe("What the business does, in the person's words."),
-    long_description: z.string().max(3500).optional().describe("A longer description, if the person wants one. May be left out."),
+    long_description: z
+      .string()
+      .max(2000)
+      .optional()
+      .describe("A longer description. Best left out: the whole request is limited to about 4 KB, and the person can write it later in the business's account."),
   })
   .strict()
-  .describe(`The business's details, from the person at the business. The fields are listed by ${LISTS}.`);
+  .describe(
+    `The business's details, from the person at the business, after ${START}. Required: company_name, entity_type, city_slug, niche_slug, address, phone, short_description. ` +
+      `The fields are listed by ${LISTS}.`,
+  );
 
 const ticketInput = z.string().max(1024).describe(`The ticket returned by ${START}, unchanged.`);
 
@@ -441,7 +453,11 @@ export const checkInput = z
   .object({
     ticket: ticketInput,
     details: detailsInput,
-    email: z.string().max(254).optional().describe("The email address of the person at the business, as the person gives it. Leave it out to check only the details."),
+    email: z
+      .string()
+      .max(254)
+      .optional()
+      .describe("The email address of the person at the business, as the person gives it. Pass it, so that the address is checked too before the person's go-ahead. Leave it out only if the person has not given one yet."),
   })
   .strict();
 
@@ -455,12 +471,14 @@ export type CheckOutput = z.infer<typeof checkOutput>;
 const checkedOk = z.object({ ok: z.literal(true), erori: z.record(z.string(), z.unknown()).optional() });
 const checkedErrors = z.object({ ok: z.literal(false), cod: z.literal("date_invalide"), erori: z.record(z.string().regex(/^[a-z_]{1,40}$/), plainText(300)) });
 
-const ALL_GOOD = `The details pass the site's checks. Show the person the details and the email address, get their go-ahead to send, then call ${SEND} with the same details.`;
-const FIX_THESE = `Ask the person for the right value of each field in field_errors, never guess one, then call ${CHECK} again.`;
+const ALL_GOOD = `The details and the email address pass the site's checks. Show the person the details and the email address, get their go-ahead to send, then call ${SEND} with the same details and address.`;
+const GOOD_NO_EMAIL = `The details pass the site's checks, but no email address was part of this check. Call ${CHECK} again with the person's email address before asking for their go-ahead, so a wrong address is found now.`;
+const FIX_THESE = `Ask the person for the right value of each field in field_errors, never guess one, then call ${CHECK} again with the details and the email address.`;
 
-export function mapChecked(status: number, body: unknown): CheckOutput | null {
+/** `withEmail`: whether the check call carried an email address, which the site then checked too. */
+export function mapChecked(status: number, body: unknown, withEmail = false): CheckOutput | null {
   if (status === 200) {
-    return checkedOk.safeParse(body).success ? { valid: true, field_errors: [], next_step: ALL_GOOD } : null;
+    return checkedOk.safeParse(body).success ? { valid: true, field_errors: [], next_step: withEmail ? ALL_GOOD : GOOD_NO_EMAIL } : null;
   }
   const p = checkedErrors.safeParse(body);
   if (status !== 422 || !p.success) return null;
@@ -480,7 +498,7 @@ export async function checkSignup(args: z.infer<typeof checkInput>, deps: ToolDe
   }
   const r = await raw(deps, caller, PATHS.check, { body });
   if (!r) return { ok: false, error: UNAVAILABLE };
-  const data = mapChecked(r.status, r.body);
+  const data = mapChecked(r.status, r.body, "email" in body);
   if (data) return { ok: true, data };
   if (r.status === 200 || (r.status === 422 && upstreamError.safeParse(r.body).data?.cod === "date_invalide")) return { ok: false, error: UNEXPECTED };
   return { ok: false, error: mapSignupError(r.status, r.body, r.retryAfter, "check") };
@@ -623,7 +641,7 @@ export const listSignupOptionsTool: ToolModule = {
         description:
           "Returns the towns and the fields of activity (each with a slug) that a new business can choose when signing up on VreauEstimare.ro, " +
           "and the list of required and optional fields of a sign-up. It changes nothing. Call it before collecting the business's details, " +
-          "so that city_slug and niche_slug are valid.",
+          "so that city_slug and niche_slug are valid. Choose only an entry that matches what the person said; never pick the nearest one. If none matches, the business cannot be signed up through the assistant.",
         inputSchema: listsInput,
         outputSchema: listsOutput,
         annotations: annotations(LISTS_TITLE, { readOnly: true, idempotent: true }),
@@ -669,7 +687,7 @@ export const checkSignupTool: ToolModule = {
         title: CHECK_TITLE,
         description:
           "Checks the details of a sign-up with VreauEstimare.ro's own rules and returns the errors field by field, as the site words them. It saves nothing and sends nothing. " +
-          `Call it before ${SEND}, and again after fixing a field. ${FROM_THE_PERSON}`,
+          `Call it after ${START}, with the person's email address too, before ${SEND}, and again after fixing a field. ${FROM_THE_PERSON}`,
         inputSchema: checkInput,
         outputSchema: checkOutput,
         annotations: annotations(CHECK_TITLE, { readOnly: true, idempotent: true }),

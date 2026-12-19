@@ -33,7 +33,7 @@ export function homePage(origin: string): string {
       ${tools}
   </ul>
   <p>A claim or a sign-up is always finished by a person at the business, in a browser: they open the link from the
-  confirmation email, read the Terms and press the button. This server cannot do that step.</p>
+  confirmation email, read the Terms, pass the anti-robot check (a sign-up has one) and press the button. This server cannot do that step.</p>
   <h2 lang="ro">Pe scurt</h2>
   <p lang="ro">Server MCP open source prin care un asistent AI găsește pagina unei firme pe VreauEstimare.ro și duce
   revendicarea ei până la emailul de confirmare, sau înscrie o firmă care nu are încă pagină. Ultimul pas îl face omul de la firmă, în browser: deschide linkul din

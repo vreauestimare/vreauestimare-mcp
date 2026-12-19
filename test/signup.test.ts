@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   checkInput, checkOutput, checkSignup, listOptions, listsOutput, mapChecked, mapLists, mapSent, mapSignupError, mapStart, mapState, PATHS,
@@ -121,6 +122,16 @@ describe("check_business_signup", () => {
     expect(mapChecked(200, { ok: false })).toBeNull();
   });
 
+  it("sends no email key for a blank address, and says the address was not part of the check", async () => {
+    const calls = upstream(() => json(SIGNUP_CHECK_OK));
+    const blank = await checkSignup({ ticket: SIGNUP_TICKET, details: {}, email: "  " }, deps, caller);
+    expect(calls[0]!.body).toEqual({ bilet: SIGNUP_TICKET, date: {} });
+    expect(blank.ok && blank.data.next_step).toContain("no email address was part of this check");
+    const withEmail = await checkSignup({ ticket: SIGNUP_TICKET, details: {}, email: EMAIL }, deps, caller);
+    expect(withEmail.ok && withEmail.data.next_step).toContain("The details and the email address pass");
+    expect(withEmail.ok && withEmail.data.next_step).not.toContain("no email address");
+  });
+
   it("refuses a bad ticket or address before sending, and rejects a field the site does not take", async () => {
     const calls = upstream(() => json(SIGNUP_CHECK_OK));
     const bad = [
@@ -202,6 +213,18 @@ describe("get_signup_status", () => {
     expect([calls[0]!.method, calls[0]!.url.pathname, calls[0]!.url.searchParams.get("bilet"), calls[0]!.body]).toEqual(["GET", PATHS.state, STATUS_TICKET, null]);
   });
 
+  it("puts the ticket in the query as one encoded value, whatever printable characters it has", async () => {
+    const calls = upstream(() => json(SIGNUP_STATE));
+    const ticket = "aaaaaaaaaa&bilet=zzz#frag/../x%2e?q=1+2aaaaaaa";
+    const r = await signupStatus({ status_ticket: ticket }, deps, caller);
+    expect(r.ok).toBe(true);
+    const url = calls[0]!.url;
+    expect(url.pathname).toBe(PATHS.state);
+    expect([...url.searchParams.keys()]).toEqual(["bilet"]);
+    expect(url.searchParams.get("bilet")).toBe(ticket);
+    expect(url.hash).toBe("");
+  });
+
   it("maps all five states and refuses an unknown one", () => {
     const of = (stare: string) => mapState({ ok: true, stare, urmatorul_pas: "x" });
     expect(["netrimisa", "asteapta_confirmarea", "asteapta_aprobarea", "aprobata", "refuzata"].map((s) => of(s)!.state)).toEqual([
@@ -261,11 +284,19 @@ describe("every refusal of the sign-up routes", () => {
     }
   });
 
-  it("points a business that has a page to the claim tools", () => {
+  it("points a business that has a page to the claim tools, with a way out when the tax id search finds nothing", () => {
     const e = mapSignupError(409, { ok: false, cod: "firma_are_pagina", eroare: "x", cauta: "https://cont.vreauestimare.ro/api/agent/firme?cui=1", revendicare: "https://cont.vreauestimare.ro/api/agent/revendicare" }, null, "start");
     expect(e.next_action).toContain("find_business_page");
     expect(e.next_action).toContain("start_business_page_claim");
     expect(e.next_action).toContain("claim_url");
+    expect(e.next_action).toContain("search by name and town");
+    expect(e.next_action).toContain("contact@vreauestimare.ro");
+    expect(e.next_action).toContain("Do not retry the sign-up");
+  });
+
+  it("sends an invalid-details refusal back to a check that carries the email address too", () => {
+    const e = mapSignupError(422, { ok: false, cod: "date_invalide", eroare: "x" }, null, "send");
+    expect(e.next_action).toContain("same ticket, the same details and the email address");
   });
 
   it("keeps the retry time: the register's Retry-After, an hour-long wait, and a default of 60 seconds", () => {
@@ -291,6 +322,88 @@ describe("every refusal of the sign-up routes", () => {
     upstream(() => json({ ok: false, cod: "trimis_deja_azi", eroare: "x" }, 429, { "Retry-After": "7200" }));
     const s = await sendSignup({ ticket: SIGNUP_TICKET, details: SIGNUP_DETAILS, email: EMAIL }, deps, caller);
     expect(!s.ok && s.error).toMatchObject({ code: "address_already_mailed_today", retry_after_seconds: 7200 });
+  });
+});
+
+/** Every string in a value, however deep. */
+function strings(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) return value.flatMap(strings);
+  if (value && typeof value === "object") return Object.values(value).flatMap(strings);
+  return [];
+}
+
+describe("text from the site is cleaned before it reaches the model", () => {
+  const HOSTILE = "A\nB\t\u0000C\r\nD";
+  const CLEAN = "A B C D";
+  const noControl = (out: unknown) => {
+    for (const s of strings(out)) expect(s).not.toMatch(/\p{Cc}/u);
+  };
+
+  it("start: the register's name and town, a field rule and the next step lose their control characters", () => {
+    const out = mapStart({
+      ...SIGNUP_START,
+      firma: { cui: "9999999994", nume_oficial: HOSTILE, oras: HOSTILE },
+      campuri: { phone: HOSTILE },
+      urmatorul_pas: HOSTILE,
+    })!;
+    noControl(out);
+    expect([out.business.official_name, out.business.town, out.fields_ro["phone"], out.next_step_ro]).toEqual([CLEAN, CLEAN, CLEAN, CLEAN]);
+  });
+
+  it("start: a value over its length cap makes the whole answer unusable", () => {
+    const firma = SIGNUP_START.firma;
+    expect(mapStart({ ...SIGNUP_START, firma: { ...firma, nume_oficial: "x".repeat(300) } })).not.toBeNull();
+    expect(mapStart({ ...SIGNUP_START, firma: { ...firma, nume_oficial: "x".repeat(301) } })).toBeNull();
+    expect(mapStart({ ...SIGNUP_START, firma: { ...firma, oras: "x".repeat(301) } })).toBeNull();
+    expect(mapStart({ ...SIGNUP_START, campuri: { phone: "x".repeat(400) } })).not.toBeNull();
+    expect(mapStart({ ...SIGNUP_START, campuri: { phone: "x".repeat(401) } })).toBeNull();
+    expect(mapStart({ ...SIGNUP_START, urmatorul_pas: "x".repeat(1000) })).not.toBeNull();
+    expect(mapStart({ ...SIGNUP_START, urmatorul_pas: "x".repeat(1001) })).toBeNull();
+  });
+
+  it("start: a field name that is not a plain name makes the answer unusable", () => {
+    expect(mapStart({ ...SIGNUP_START, campuri: { "bad key\n": "x" } })).toBeNull();
+    expect(mapStart({ ...SIGNUP_START, campuri: { ["x".repeat(41)]: "x" } })).toBeNull();
+  });
+
+  it("sent: the masked address, the link time and the next step lose their control characters; over-long ones are refused", () => {
+    const out = mapSent({ ...SIGNUP_SENT, catre: HOSTILE, tine: HOSTILE, urmatorul_pas: HOSTILE })!;
+    noControl(out);
+    expect([out.sent_to, out.link_valid_for, out.next_step_ro]).toEqual([CLEAN, CLEAN, CLEAN]);
+    expect(mapSent({ ...SIGNUP_SENT, catre: "x".repeat(255) })).toBeNull();
+    expect(mapSent({ ...SIGNUP_SENT, tine: "x".repeat(61) })).toBeNull();
+    expect(mapSent({ ...SIGNUP_SENT, urmatorul_pas: "x".repeat(1001) })).toBeNull();
+  });
+
+  it("state: the next step loses its control characters; an over-long one is refused", () => {
+    const out = mapState({ ok: true, stare: "aprobata", urmatorul_pas: HOSTILE })!;
+    noControl(out);
+    expect(out.next_step_ro).toBe(CLEAN);
+    expect(mapState({ ok: true, stare: "aprobata", urmatorul_pas: "x".repeat(1001) })).toBeNull();
+  });
+
+  it("check: the site's message loses its control characters; an over-long one, or a field name with a newline, is refused", () => {
+    const out = mapChecked(422, { ...SIGNUP_CHECK_INVALID, erori: { phone: HOSTILE } })!;
+    noControl(out);
+    expect(out.field_errors).toEqual([{ field: "phone", message_ro: CLEAN }]);
+    expect(mapChecked(422, { ...SIGNUP_CHECK_INVALID, erori: { phone: "x".repeat(300) } })).not.toBeNull();
+    expect(mapChecked(422, { ...SIGNUP_CHECK_INVALID, erori: { phone: "x".repeat(301) } })).toBeNull();
+    expect(mapChecked(422, { ...SIGNUP_CHECK_INVALID, erori: { "phone\n": "x" } })).toBeNull();
+  });
+
+  it("lists: a name loses its control characters; an over-long one is refused", () => {
+    const out = mapLists({ ...SIGNUP_LISTS, orase: [{ slug: "iasi", nume: HOSTILE }], domenii: [{ slug: "zugrav", nume: HOSTILE }] })!;
+    noControl(out);
+    expect([out.towns[0]!.name, out.fields_of_activity[0]!.name]).toEqual([CLEAN, CLEAN]);
+    expect(mapLists({ ...SIGNUP_LISTS, orase: [{ slug: "iasi", nume: "x".repeat(121) }] })).toBeNull();
+  });
+});
+
+describe("the registry manifest", () => {
+  it("keeps the description within the registry's 100 characters", () => {
+    const manifest = JSON.parse(readFileSync("server.json", "utf8")) as { description: string };
+    expect(manifest.description.length).toBeLessThanOrEqual(100);
   });
 });
 

@@ -22,8 +22,10 @@ page is not signed up a second time: claim its page with the `claim-business-pag
 5. Ask the person for each detail. Never invent or guess a phone number, an address or an email address, and do not
    fill a field from the register unless the person says it is right. Ask for the email address of the person at the
    business: the confirmation link goes there and nowhere else.
-6. Call `check_business_signup` with the ticket and the details. If `valid` is false, ask the person for the right
-   value of each field in `field_errors` (`message_ro` is the site's own wording, in Romanian) and check again.
+6. Call `check_business_signup` with the ticket, the details and the person's email address (the site checks the
+   address too only when it is part of the call). If `valid` is false, ask the person for the right value of each field
+   in `field_errors` (`message_ro` is the site's own wording, in Romanian; `email` can be one of the fields) and check
+   again.
 7. When the check passes, show the person the details and the email address, say that an email with a confirmation link
    will be sent to that address, and ask for their go-ahead. Only after a clear yes, call `send_signup_email` with the
    same ticket, details and email address. Never call it twice to see what happens.

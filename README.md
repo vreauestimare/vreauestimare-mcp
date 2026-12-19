@@ -22,11 +22,13 @@ and no database, which is why the code can be public.
   link from the confirmation email, read and accept the Terms, pass the anti-robot check of the page (a sign-up has
   one) and press the button. No tool accepts the Terms, passes that check, or opens or uses that link. The tools stop at
   "the confirmation email was sent" and "what is the state".
-- It cannot send an email to an address of the assistant's choosing. For a claim, the confirmation link goes only to
-  the business's own email address as it appears on its page, or to an address on the domain of the business's website;
-  after a badge was found on the business's own website, the sign-in link goes to the address the person gives. For a
-  sign-up, the link goes only to the address the person at the business gave. The email is sent by VreauEstimare.ro,
-  with its own text.
+- For a claim, it cannot send an email to an address of the assistant's choosing: the site restricts the confirmation
+  link to the business's own email address as it appears on its page, or to an address on the domain of the business's
+  website; after a badge was found on the business's own website, the sign-in link goes to the address the person
+  gives. For a sign-up, the site has no address to compare with, so the guarantee is weaker: `send_signup_email` only
+  checks that the address is a whole address, and its description tells the assistant to send only to the address the
+  person at the business gave and to get the person's go-ahead first. The site limits the emails to one a day for a
+  business and two a day for an address. The email is sent by VreauEstimare.ro, with its own text.
 - It does not make up data about a business. The sign-up tools tell the assistant to take the phone number, the
   address and the email address from the person, never to invent them, and to get the person's go-ahead before the
   email is sent.
@@ -70,7 +72,8 @@ A sign-up of a business with no page yet, end to end, in five steps:
 2. `start_business_signup` with the business's tax id returns its official name and town from the public register and
    a ticket. A business that already has a page is refused with a pointer to the claim tools above.
 3. The assistant asks the person for the details (never inventing a phone number, an address or an email address) and
-   calls `check_business_signup` until the site's checks pass.
+   calls `check_business_signup` with the details and the person's email address until the site's checks pass (the
+   site checks the address too, only when it is part of the call).
 4. With the person's go-ahead, `send_signup_email` makes VreauEstimare.ro email the confirmation link to the address
    the person gave, and returns a status ticket.
 5. The person at the business opens the link in a browser, reads and accepts the Terms, passes the anti-robot check and
@@ -209,9 +212,10 @@ CUI, tot până la emailul de confirmare.
 - Nu poate termina singur o revendicare sau o înscriere. Ultimul pas îl face omul de la firmă, în browser: deschide
   linkul din emailul de confirmare, citește și acceptă Termenii, trece verificarea anti-robot (la înscriere) și apasă
   butonul.
-- Nu poate trimite emailul la o adresă aleasă de asistent: la revendicare, linkul de confirmare pleacă doar la adresa
-  firmei din pagina ei sau la o adresă pe domeniul site-ului firmei; la înscriere, doar la adresa dată de omul de la
-  firmă.
+- La revendicare, nu poate trimite emailul la o adresă aleasă de asistent: linkul de confirmare pleacă doar la adresa
+  firmei din pagina ei sau la o adresă pe domeniul site-ului firmei. La înscriere, site-ul nu are cu ce compara adresa:
+  descrierea uneltei îi cere asistentului să trimită doar la adresa dată de omul de la firmă, după acordul lui, iar
+  site-ul limitează emailurile la unul pe zi pentru o firmă și două pe zi pentru o adresă.
 - Nu inventează date despre firmă: telefonul, adresa și emailul vin de la om, iar emailul pleacă abia după ce omul
   și-a dat acordul.
 - Nu caută după telefon sau adresă de email.
