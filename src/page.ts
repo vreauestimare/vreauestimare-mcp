@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL, GUIDE_URL, REPO_URL, SERVER_TITLE, SERVER_TITLE_EN } from "./meta";
+import { CONTACT_EMAIL, GUIDE_URL, REPO_URL, SERVER_TITLE, SERVER_TITLE_EN, SITE_URL } from "./meta";
 import { TOOLS } from "./tools";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -25,22 +25,23 @@ export function homePage(origin: string): string {
 <body>
   <h1>${esc(SERVER_TITLE)}</h1>
   <p>${esc(SERVER_TITLE_EN)}: an open-source MCP server that lets an AI assistant find a Romanian business's page on
-  VreauEstimare.ro and take its claim up to the confirmation email, for a person at that business.
-  It needs no account and no key. It stores nothing.</p>
+  VreauEstimare.ro and take its claim up to the confirmation email, or sign up a business that has no page yet, for a
+  person at that business. It needs no account and no key. It stores nothing.</p>
   <p>MCP endpoint (Streamable HTTP): <code>${esc(endpoint)}</code></p>
   <h2>Tools</h2>
   <ul>
       ${tools}
   </ul>
-  <p>Claiming a page is always finished by a person at the business, in a browser: they open the link from the
+  <p>A claim or a sign-up is always finished by a person at the business, in a browser: they open the link from the
   confirmation email, read the Terms and press the button. This server cannot do that step.</p>
   <h2 lang="ro">Pe scurt</h2>
   <p lang="ro">Server MCP open source prin care un asistent AI găsește pagina unei firme pe VreauEstimare.ro și duce
-  revendicarea ei până la emailul de confirmare. Ultimul pas îl face omul de la firmă, în browser: deschide linkul din
+  revendicarea ei până la emailul de confirmare, sau înscrie o firmă care nu are încă pagină. Ultimul pas îl face omul de la firmă, în browser: deschide linkul din
   email, citește Termenii și apasă butonul. Nu cere cont și nu păstrează date.
   Ghidul pentru firme: <a href="${esc(GUIDE_URL)}">${esc(GUIDE_URL)}</a></p>
   <h2>Links</h2>
   <ul>
+    <li>VreauEstimare.ro: <a href="${esc(SITE_URL + "/")}">${esc(SITE_URL + "/")}</a></li>
     <li>Source code: <a href="${esc(REPO_URL)}">${esc(REPO_URL)}</a></li>
     <li>Guide for businesses (Romanian): <a href="${esc(GUIDE_URL)}">${esc(GUIDE_URL)}</a></li>
     <li>Security contact: <a href="mailto:${esc(CONTACT_EMAIL)}">${esc(CONTACT_EMAIL)}</a></li>

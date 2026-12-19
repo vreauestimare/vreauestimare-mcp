@@ -10,7 +10,7 @@ import type { ServerContext } from "@modelcontextprotocol/server";
 import { GUIDE_URL } from "../meta";
 import { callUpstream, type Caller } from "../upstream";
 import { plainText, readJson, siteUrl } from "./find_business_page";
-import { callerOf, errorResult, okResult, type ToolDeps, type ToolError, type ToolModule } from "./types";
+import { annotations, callerOf, errorResult, okResult, type ToolDeps, type ToolError, type ToolModule } from "./types";
 
 export const NAME = "get_business_page_plans";
 export const UPSTREAM_PATH = "/api/agent/planuri";
@@ -28,6 +28,7 @@ export const outputSchema = z.object({
         .nullable()
         .describe("The monthly price now; null for the free plan, and when the site could not read the price."),
       price_note_ro: z.string().nullable().describe("When there is no price: where the person sees the exact one, as worded by the site."),
+      vat_note_ro: z.string().nullable().describe("About VAT, as worded by the site: that the price is final and no VAT is added. Null when the site gives none."),
       includes_ro: z.array(z.string()).describe("What the plan gives, as worded by VreauEstimare.ro, in Romanian. For the paid plan: what it adds to the free one."),
     }),
   ),
@@ -48,6 +49,7 @@ const upstreamOk = z.object({
         gratuit: z.boolean(),
         pret_lunar: z.object({ suma: z.number().positive().max(1_000_000), moneda: z.enum(["lei", "€"]) }).nullable(),
         pret_nota: plainText(300).optional(),
+        tva: plainText(200).optional(),
         include: rows.optional(),
         include_in_plus: rows.optional(),
       }),
@@ -70,6 +72,7 @@ export function mapPlans(body: unknown): Output | null {
       free: x.gratuit,
       monthly_price: x.pret_lunar ? { amount: x.pret_lunar.suma, currency: x.pret_lunar.moneda === "lei" ? ("RON" as const) : ("EUR" as const) } : null,
       price_note_ro: x.pret_nota ?? null,
+      vat_note_ro: x.tva ?? null,
       includes_ro: x.include ?? x.include_in_plus ?? [],
     })),
     how_to_choose: "A person at the business chooses the plan in the business's account on VreauEstimare.ro and pays there by card. No tool chooses or pays for a plan.",
@@ -121,7 +124,7 @@ export const plansTool: ToolModule = {
           "pass on what the site says. A page is claimed and kept for free; a plan is chosen only by a person, in the business's account.",
         inputSchema,
         outputSchema,
-        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        annotations: annotations("See the plans of a business page", { readOnly: true, idempotent: true }),
       },
       async (_args, ctx: ServerContext) => {
         const r = await getPlans(deps, callerOf(deps, ctx));

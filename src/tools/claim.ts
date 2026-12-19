@@ -14,7 +14,7 @@ import type { ServerContext } from "@modelcontextprotocol/server";
 import { CONTACT_EMAIL, GUIDE_URL, UPSTREAM_BASE } from "../meta";
 import { callUpstream, type Caller } from "../upstream";
 import { plainText, readJson, siteLink, siteUrl } from "./find_business_page";
-import { callerOf, errorResult, okResult, type ToolDeps, type ToolError, type ToolModule } from "./types";
+import { annotations, callerOf, errorResult, okResult, type ToolDeps, type ToolError, type ToolModule } from "./types";
 
 export const PATHS = {
   start: "/api/agent/revendicare",
@@ -167,7 +167,7 @@ async function step<T>(
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** A ticket or a proof: one run of printable ASCII, as the API signs them. */
-const TOKEN = /^[\x21-\x7E]{20,1024}$/;
+export const TOKEN = /^[\x21-\x7E]{20,1024}$/;
 const token = (what: string) => z.string().max(1024).describe(what);
 
 const BAD_TICKET: ToolError = {
@@ -470,8 +470,6 @@ export async function claimStatus(args: z.infer<typeof statusInput>, deps: ToolD
 // ---------------------------------------------------------------------------------------------------------------------
 
 const answer = <T extends Record<string, unknown>>(r: Result<T>) => (r.ok ? okResult(r.data) : errorResult(r.error));
-const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
-
 const PERSON_FINISHES =
   "The claim itself is always finished by a person at the business, in a browser: they open the emailed link, read the Terms and press the button.";
 
@@ -492,7 +490,7 @@ export const startClaimTool: ToolModule = {
           PERSON_FINISHES,
         inputSchema: startInput,
         outputSchema: startOutput,
-        annotations: READ,
+        annotations: annotations("Start claiming a business page", { readOnly: true, idempotent: true }),
       },
       async (args, ctx: ServerContext) => answer(await startClaim(args, deps, callerOf(deps, ctx))),
     );
@@ -517,7 +515,7 @@ export const sendClaimEmailTool: ToolModule = {
           PERSON_FINISHES,
         inputSchema: sendInput,
         outputSchema: sendOutput,
-        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+        annotations: annotations("Send the claim confirmation email", { readOnly: false, idempotent: false }),
       },
       async (args, ctx: ServerContext) => answer(await sendClaimEmail(args, deps, callerOf(deps, ctx))),
     );
@@ -539,7 +537,7 @@ export const verifyBadgeTool: ToolModule = {
           "VreauEstimare.ro reads that page once. When the badge is found it returns a badge_proof, valid one hour, for send_claim_email. It changes nothing.",
         inputSchema: verifyInput,
         outputSchema: verifyOutput,
-        annotations: { ...READ, idempotentHint: false },
+        annotations: annotations("Check the badge on the business's website", { readOnly: true, idempotent: false }),
       },
       async (args, ctx: ServerContext) => answer(await verifyBadge(args, deps, callerOf(deps, ctx))),
     );
@@ -560,7 +558,7 @@ export const claimStatusTool: ToolModule = {
           "Returns the current state of the page a ticket was issued for. After the person at the business finished the claim in the browser, the state is has_account.",
         inputSchema: statusInput,
         outputSchema: statusOutput,
-        annotations: READ,
+        annotations: annotations("See the state of a claim", { readOnly: true, idempotent: true }),
       },
       async (args, ctx: ServerContext) => answer(await claimStatus(args, deps, callerOf(deps, ctx))),
     );

@@ -6,7 +6,7 @@ import * as z from "zod";
 import { CONTACT_EMAIL, UPSTREAM_BASE } from "../meta";
 import { callUpstream } from "../upstream";
 import { isInputError, parseInput, type Lookup } from "../validate";
-import { callerOf, errorResult, okResult, type ToolDeps, type ToolError, type ToolModule } from "./types";
+import { annotations, callerOf, errorResult, okResult, type ToolDeps, type ToolError, type ToolModule } from "./types";
 
 export const NAME = "find_business_page";
 export const UPSTREAM_PATH = "/api/agent/firme";
@@ -280,7 +280,7 @@ export const findBusinessPageTool: ToolModule = {
           "Send either tax_id alone, or name together with town. Phone numbers and email addresses are not accepted as search keys.",
         inputSchema,
         outputSchema,
-        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        annotations: annotations("Find a business page on VreauEstimare.ro", { readOnly: true, idempotent: true }),
       },
       async (args, ctx) => {
         const r = await findBusinessPage(args, deps, callerOf(deps, ctx));

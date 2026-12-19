@@ -34,6 +34,14 @@ export function okResult<T extends Record<string, unknown>>(data: T) {
   return { content: [{ type: "text" as const, text: JSON.stringify(data) }], structuredContent: data };
 }
 
+/**
+ * The annotations every tool states. All of this server's tools reach VreauEstimare.ro (open world) and none deletes or
+ * overwrites anything a person has. `readOnly` is false only for a tool that makes the site send an email.
+ */
+export function annotations(title: string, hints: { readOnly: boolean; idempotent: boolean }) {
+  return { title, readOnlyHint: hints.readOnly, destructiveHint: false, idempotentHint: hints.idempotent, openWorldHint: true };
+}
+
 export type ToolError = { code: string; message: string; next_action: string; retry_after_seconds?: number };
 
 /** A tool execution error the model can act on. */

@@ -7,7 +7,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import worker, { type Env } from "../src/index";
 import { outputSchema } from "../src/tools/find_business_page";
 import { sendOutput, startOutput } from "../src/tools/claim";
-import { json, OK_BY_TAX_ID, SENT, START_OPEN, TICKET } from "./fixtures";
+import { checkOutput, listsOutput, sendOutput as signupSendOutput, startOutput as signupStartOutput, statusOutput as signupStatusOutput } from "../src/tools/signup";
+import {
+  json, OK_BY_TAX_ID, SENT, SIGNUP_CHECK_OK, SIGNUP_DETAILS, SIGNUP_LISTS, SIGNUP_SENT, SIGNUP_START, SIGNUP_STATE, SIGNUP_TICKET, START_OPEN, STATUS_TICKET, TICKET,
+} from "./fixtures";
 
 const BASE = "https://mcp.example.test";
 const CLIENT_IP = "203.0.113.9";
@@ -56,19 +59,53 @@ async function exerciseEra(mode: "legacy" | { pin: string }) {
   const client = await connect(env, mode);
 
   const { tools } = await client.listTools();
-  expect(tools.map((t) => t.name)).toEqual(["find_business_page", "start_business_page_claim", "send_claim_email", "verify_website_badge", "get_claim_status", "get_business_page_plans"]);
+  expect(tools.map((t) => t.name)).toEqual([
+    "find_business_page", "start_business_page_claim", "send_claim_email", "verify_website_badge", "get_claim_status", "get_business_page_plans",
+    "list_signup_options", "start_business_signup", "check_business_signup", "send_signup_email", "get_signup_status",
+  ]);
   for (const tool of tools) {
     expect(tool.name.length).toBeLessThanOrEqual(64);
     expect(tool.title).toBeTruthy();
     expect(tool.description).toBeTruthy();
     expect(tool.outputSchema).toMatchObject({ type: "object" });
     expect(tool.inputSchema).toMatchObject({ type: "object", additionalProperties: false });
-    // Only the tool that makes an email leave is not read-only; nothing here deletes or overwrites.
-    expect(tool.annotations?.readOnlyHint, tool.name).toBe(tool.name !== "send_claim_email");
+    // Every tool states all its annotations. Only the two that make an email leave are not read-only, and neither is
+    // idempotent; nothing here deletes or overwrites; every tool reaches VreauEstimare.ro.
+    const sendsEmail = tool.name === "send_claim_email" || tool.name === "send_signup_email";
+    expect(tool.annotations?.title, tool.name).toBe(tool.title);
+    expect(tool.annotations?.readOnlyHint, tool.name).toBe(!sendsEmail);
     expect(tool.annotations?.destructiveHint, tool.name).toBe(false);
     expect(tool.annotations?.openWorldHint, tool.name).toBe(true);
+    expect(typeof tool.annotations?.idempotentHint, tool.name).toBe("boolean");
+    if (sendsEmail) expect(tool.annotations?.idempotentHint, tool.name).toBe(false);
   }
-  expect(tools[0]!.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
+  expect(tools[0]!.annotations).toEqual({ title: "Find a business page on VreauEstimare.ro", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
+  const hints = Object.fromEntries(tools.map((t) => [t.name, [t.annotations?.readOnlyHint, t.annotations?.destructiveHint, t.annotations?.idempotentHint, t.annotations?.openWorldHint]]));
+  expect(hints).toEqual({
+    find_business_page: [true, false, true, true],
+    start_business_page_claim: [true, false, true, true],
+    send_claim_email: [false, false, false, true],
+    verify_website_badge: [true, false, false, true],
+    get_claim_status: [true, false, true, true],
+    get_business_page_plans: [true, false, true, true],
+    list_signup_options: [true, false, true, true],
+    start_business_signup: [true, false, true, true],
+    check_business_signup: [true, false, true, true],
+    send_signup_email: [false, false, false, true],
+    get_signup_status: [true, false, true, true],
+  });
+  // The sign-up and claim tools never speak of a price or a plan (only the plans tool does); the tools that take data about a
+  // business tell the assistant not to invent it, and the tool that sends an email asks for the person's go-ahead.
+  const signupNames = ["list_signup_options", "start_business_signup", "check_business_signup", "send_signup_email", "get_signup_status"];
+  for (const tool of tools.filter((t) => t.name !== "get_business_page_plans")) {
+    const text = `${tool.title} ${tool.description} ${JSON.stringify(tool.inputSchema)} ${JSON.stringify(tool.outputSchema)}`;
+    if (signupNames.includes(tool.name)) expect(text, tool.name).not.toMatch(/price|plan|verified|lei\b/i);
+  }
+  const description = (name: string) => tools.find((t) => t.name === name)!.description!;
+  for (const name of ["check_business_signup", "send_signup_email"]) expect(description(name), name).toMatch(/never invent or guess a phone number, an address or an email address/i);
+  expect(description("send_signup_email")).toMatch(/go-ahead/);
+  expect(description("send_signup_email")).toMatch(/goes only to the address the person gave/);
+  expect(description("send_signup_email")).toMatch(/finished by a person at the business, in a browser/);
 
   const result = await client.callTool({ name: "find_business_page", arguments: { tax_id: "RO9999999994" } });
   expect(result.isError).toBeFalsy();
@@ -202,6 +239,61 @@ describe("the claim tools through the official SDK client", () => {
     const extra = await client.callTool({ name: "get_claim_status", arguments: { ticket: TICKET, accept_terms: true } }).catch((e: unknown) => ({ isError: true, e }));
     expect(extra.isError).toBe(true);
     expect(upstream).toHaveBeenCalledTimes(2);
+    await client.close();
+  });
+});
+
+describe("the sign-up tools through the official SDK client", () => {
+  it("list, start, check, send and state: JSON bodies with a nested details object, the declared client name, tickets only as inputs and outputs", async () => {
+    const upstream = vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      if (path === "/api/agent/inscriere/liste") return json(SIGNUP_LISTS);
+      if (path === "/api/agent/inscriere/verifica") return json(SIGNUP_CHECK_OK);
+      if (path === "/api/agent/inscriere/trimite") return json(SIGNUP_SENT);
+      if (path === "/api/agent/inscriere/stare") return json(SIGNUP_STATE);
+      return json(SIGNUP_START);
+    });
+    const env: Env = { PORTAL: { fetch: upstream }, PORTAL_KEY: "test-key" };
+    const client = await connect(env, { pin: MODERN });
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const r = await client.callTool({ name, arguments: args });
+      expect(r.isError, name).toBeFalsy();
+      return r.structuredContent;
+    };
+
+    expect(listsOutput.parse(await call("list_signup_options", {})).towns).toHaveLength(2);
+    const start = signupStartOutput.parse(await call("start_business_signup", { tax_id: "RO9999999994" }));
+    expect(start.ticket).toBe(SIGNUP_TICKET);
+    const check = checkOutput.parse(await call("check_business_signup", { ticket: start.ticket, details: SIGNUP_DETAILS, email: "ana@exemplu.test" }));
+    expect(check.valid).toBe(true);
+    const sent = signupSendOutput.parse(await call("send_signup_email", { ticket: start.ticket, details: SIGNUP_DETAILS, email: "ana@exemplu.test" }));
+    expect(sent.status_ticket).toBe(STATUS_TICKET);
+    expect(signupStatusOutput.parse(await call("get_signup_status", { status_ticket: sent.status_ticket })).state).toBe("waiting_for_confirmation");
+
+    const requests = upstream.mock.calls.map(([req]) => req);
+    expect(requests.map((r) => [r.method, new URL(r.url).pathname])).toEqual([
+      ["GET", "/api/agent/inscriere/liste"], ["POST", "/api/agent/inscriere"], ["POST", "/api/agent/inscriere/verifica"],
+      ["POST", "/api/agent/inscriere/trimite"], ["GET", "/api/agent/inscriere/stare"],
+    ]);
+    expect(await requests[1]!.json()).toEqual({ cui: "9999999994", agent: "Example Client" });
+    expect(await requests[3]!.json()).toEqual({ bilet: SIGNUP_TICKET, date: SIGNUP_DETAILS, email: "ana@exemplu.test" });
+    expect(new URL(requests[4]!.url).searchParams.get("bilet")).toBe(STATUS_TICKET);
+    expect(requests.every((r) => r.headers.get("X-Agent-Client-IP") === CLIENT_IP)).toBe(true);
+
+    // A refusal arrives as a tool error with a next action and no ticket in it.
+    upstream.mockImplementationOnce(async () => json({ ok: false, cod: "firma_are_pagina", eroare: "x" }, 409));
+    const refused = await client.callTool({ name: "start_business_signup", arguments: { tax_id: "9999999994" } });
+    expect(refused.isError).toBe(true);
+    const error = JSON.parse((refused.content as Array<{ text: string }>)[0]!.text).error;
+    expect(error.code).toBe("business_has_page");
+    expect(error.next_action).toContain("find_business_page");
+    expect(JSON.stringify(error)).not.toContain(SIGNUP_TICKET);
+
+    // A field the site does not take, such as accepting the Terms, is refused before anything is sent.
+    const before = upstream.mock.calls.length;
+    const extra = await client.callTool({ name: "send_signup_email", arguments: { ticket: SIGNUP_TICKET, details: { ...SIGNUP_DETAILS, terms_accepted: "da" }, email: "ana@exemplu.test" } }).catch((e: unknown) => ({ isError: true, e }));
+    expect(extra.isError).toBe(true);
+    expect(upstream).toHaveBeenCalledTimes(before);
     await client.close();
   });
 });
@@ -356,7 +448,10 @@ describe("other routes", () => {
     expect(res.headers.get("Content-Security-Policy")).toContain("default-src 'none'");
     const html = await res.text();
     expect(html).toContain("find_business_page");
+    for (const name of ["list_signup_options", "start_business_signup", "check_business_signup", "send_signup_email", "get_signup_status"]) expect(html).toContain(`<code>${name}</code>`);
+    expect(html).toContain("<code>send_signup_email</code> (writes)");
     expect(html).toContain(`${BASE}/mcp`);
+    expect(html).toContain('<a href="https://vreauestimare.ro/">https://vreauestimare.ro/</a>');
     expect(html).toContain("https://vreauestimare.ro/ghiduri/inscriere-firma/");
   });
   it("serves robots.txt and 404 elsewhere, including /.well-known/ for now", async () => {

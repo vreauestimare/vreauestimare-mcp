@@ -2,6 +2,10 @@
 import { claimStatusTool, sendClaimEmailTool, startClaimTool, verifyBadgeTool } from "./claim";
 import { findBusinessPageTool } from "./find_business_page";
 import { plansTool } from "./plans";
+import { checkSignupTool, listSignupOptionsTool, sendSignupTool, signupStatusTool, startSignupTool } from "./signup";
 import type { ToolModule } from "./types";
 
-export const TOOLS: readonly ToolModule[] = [findBusinessPageTool, startClaimTool, sendClaimEmailTool, verifyBadgeTool, claimStatusTool, plansTool];
+export const TOOLS: readonly ToolModule[] = [
+  findBusinessPageTool, startClaimTool, sendClaimEmailTool, verifyBadgeTool, claimStatusTool, plansTool,
+  listSignupOptionsTool, startSignupTool, checkSignupTool, sendSignupTool, signupStatusTool,
+];

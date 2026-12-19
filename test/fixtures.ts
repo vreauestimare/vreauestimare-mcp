@@ -80,6 +80,62 @@ export const BADGE_FOUND = {
 
 export const BADGE_MISSING = { ok: true, gasita: false, motiv: "negasita", urmatorul_pas: "Nu am găsit codul pe pagină." };
 
+/** Answers shaped like the sign-up routes (GET and POST /api/agent/inscriere and below), with placeholder values. */
+export const SIGNUP_TICKET = "eyJwdXJwb3NlIjoiYWdlbnRfc2lnbnVwIn0.c2lnbmF0dXJlLXBsYWNlaG9sZGVy";
+export const STATUS_TICKET = "eyJwdXJwb3NlIjoiYWdlbnRfc2lnbnVwX3N0YXRlIn0.c2lnbmF0dXJlLXBsYWNlaG9sZGVy";
+
+export const SIGNUP_LISTS = {
+  ok: true,
+  orase: [{ slug: "iasi", nume: "Iași" }, { slug: "cluj-napoca", nume: "Cluj-Napoca" }],
+  domenii: [{ slug: "instalator", nume: "Instalator/Instalații sanitare" }, { slug: "zugrav", nume: "Zugrav/Zugrăveli" }],
+};
+
+export const SIGNUP_START = {
+  ok: true,
+  firma: { cui: "9999999994", nume_oficial: "EXEMPLU NOU SRL", oras: "Iași" },
+  campuri: {
+    company_name: "obligatoriu: denumirea firmei, cel mult 120 de caractere",
+    phone: "obligatoriu: telefonul firmei, cel puțin 7 cifre, cel mult 40 de caractere",
+    email: "în corpul cererii, lângă date: adresa de email a omului de la firmă, unde pleacă linkul de confirmare",
+  },
+  liste: "https://cont.vreauestimare.ro/api/agent/inscriere/liste",
+  bilet: SIGNUP_TICKET,
+  bilet_expira: "2026-12-20T10:00:00.000Z",
+  urmatorul_pas: "Ia localitatea și domeniul din liste, verifică datele, apoi trimite înscrierea.",
+  ghid: "https://vreauestimare.ro/ghiduri/inscriere-firma/",
+};
+
+export const SIGNUP_DETAILS = {
+  company_name: "Exemplu Nou SRL",
+  entity_type: "SRL",
+  city_slug: "iasi",
+  niche_slug: "instalator",
+  address: "Strada Exemplu 1, Iași",
+  phone: "0700 000 000",
+  short_description: "Instalații sanitare și termice pentru case și apartamente.",
+};
+
+export const SIGNUP_CHECK_OK = { ok: true, erori: {}, urmatorul_pas: "Datele sunt bune." };
+
+export const SIGNUP_CHECK_INVALID = {
+  ok: false,
+  cod: "date_invalide",
+  eroare: "Unele câmpuri nu sunt bune: vezi erori, câmp cu câmp.",
+  erori: { phone: "Telefonul trebuie să aibă cel puțin 7 cifre.", city_slug: "Alege localitatea din listă." },
+};
+
+export const SIGNUP_SENT = {
+  ok: true,
+  trimis: true,
+  catre: "o***@exemplu.test",
+  tine: "24 de ore",
+  bilet_stare: STATUS_TICKET,
+  bilet_stare_expira: "2027-01-18T10:00:00.000Z",
+  urmatorul_pas: "Omul de la firmă deschide într-un browser linkul din emailul primit.",
+};
+
+export const SIGNUP_STATE = { ok: true, stare: "asteapta_confirmarea", urmatorul_pas: "Omul de la firmă deschide linkul din email." };
+
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
 }

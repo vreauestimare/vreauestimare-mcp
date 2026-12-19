@@ -78,7 +78,7 @@ export async function callUpstream(
   path: string,
   params: Record<string, string>,
   caller: Caller,
-  body?: Record<string, string>,
+  body?: Record<string, string | Record<string, string>>,
 ): Promise<Response> {
   const url = new URL(path, UPSTREAM_BASE);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
