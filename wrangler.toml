@@ -10,11 +10,13 @@ preview_urls = false
 routes = [
   { pattern = "mcp.vreauestimare.ro", custom_domain = true },
   # Official deployment only: the home page lives on the site's own domain (HOME_URL in src/meta.ts).
-  # A self-hosted copy removes these two routes.
+  # A self-hosted copy removes these routes.
   # "/mcp/*" also covers the page's address with a query string (a directory's ?ref=...), which an exact pattern
   # does not match. Never "/mcp*": the site has its own files whose names start with "mcp".
   { pattern = "vreauestimare.ro/mcp", zone_name = "vreauestimare.ro" },
   { pattern = "vreauestimare.ro/mcp/*", zone_name = "vreauestimare.ro" },
+  # Ownership proof for the mcptry.com listing (MCPTRY_PROOF in src/meta.ts).
+  { pattern = "vreauestimare.ro/.well-known/mcptry-verify.txt", zone_name = "vreauestimare.ro" },
 ]
 
 # No Workers Logs: this server does not record requests or their content.

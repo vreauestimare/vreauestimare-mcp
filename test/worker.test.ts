@@ -489,6 +489,11 @@ describe("other routes", () => {
       expect(res.headers.get("Content-Type")).toContain("text/plain");
     }
     expect((await serve(new Request("https://vreauestimare.ro/"), {})).status).toBe(404);
+    const proof = await serve(new Request("https://vreauestimare.ro/.well-known/mcptry-verify.txt"), {});
+    expect(proof.status).toBe(200);
+    expect(proof.headers.get("Content-Type")).toContain("text/plain");
+    expect(await proof.text()).toMatch(/^mcptry-verify=[A-Za-z0-9]+\n$/);
+    expect((await serve(new Request("https://vreauestimare.ro/.well-known/other.txt"), {})).status).toBe(404);
     expect((await serve(new Request("https://vreauestimare.ro/mcp/x"), {})).status).toBe(404);
   });
   it("serves robots.txt and 404 elsewhere, including /.well-known/ for now", async () => {

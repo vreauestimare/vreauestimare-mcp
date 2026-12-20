@@ -14,6 +14,9 @@ export const PUBLIC_ORIGIN = "https://mcp.vreauestimare.ro";
 export const SITE_URL = "https://vreauestimare.ro";
 /** Where the official deployment's home page lives: on the site's own domain, served by this Worker through a route. */
 export const HOME_URL = "https://vreauestimare.ro/mcp/";
+/** Official deployment only: the public ownership proof the directory mcptry.com reads on the site's domain. */
+export const MCPTRY_PROOF_PATH = "/.well-known/mcptry-verify.txt";
+export const MCPTRY_PROOF = "mcptry-verify=361LEgBHWcwDsdfY7W97HES2YrU41g6p";
 export const GUIDE_URL = "https://vreauestimare.ro/ghiduri/inscriere-firma/";
 export const PRIVACY_URL = "https://vreauestimare.ro/politica-confidentialitate/#asistenti-ai";
 /** Where the server is listed: the official MCP Registry entry, as Glama shows it. */

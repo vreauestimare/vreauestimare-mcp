@@ -5,7 +5,7 @@
  */
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { originRefusal, rpcError, text } from "./http";
-import { HOME_URL, PUBLIC_ORIGIN } from "./meta";
+import { HOME_URL, MCPTRY_PROOF, MCPTRY_PROOF_PATH, PUBLIC_ORIGIN } from "./meta";
 import { homePage, ROBOTS_TXT } from "./page";
 import { createServer } from "./server";
 import { cleanIp, rateKey, type Env } from "./upstream";
@@ -82,12 +82,13 @@ function page(html: string): Response {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    // Official deployment: the site's own domain routes two paths here (wrangler.toml) for the home page only.
+    // Official deployment: the site's own domain routes a few exact paths here (wrangler.toml): the home page and one ownership proof file.
     // The MCP endpoint is never served on that domain.
     if (url.hostname === HOME.hostname) {
       if (req.method !== "GET" && req.method !== "HEAD") return text("Method not allowed.\n", 405, "text/plain", { Allow: "GET, HEAD" });
       if (url.pathname === HOME.pathname) return page(homePage(PUBLIC_ORIGIN, HOME_URL));
       if (url.pathname + "/" === HOME.pathname) return Response.redirect(HOME_URL, 301);
+      if (url.pathname === MCPTRY_PROOF_PATH) return text(MCPTRY_PROOF + "\n", 200, "text/plain");
       return text("Not found.\n", 404, "text/plain");
     }
     if (url.pathname === "/mcp") return serveMcp(req, env);
