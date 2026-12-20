@@ -7,8 +7,8 @@
     "url": "https://github.com/vreauestimare/vreauestimare-mcp",
     "source": "github"
   },
-  "version": "0.3.3",
-  "websiteUrl": "https://mcp.vreauestimare.ro/",
+  "version": "0.3.4",
+  "websiteUrl": "https://vreauestimare.ro/mcp/",
   "remotes": [
     {
       "type": "streamable-http",

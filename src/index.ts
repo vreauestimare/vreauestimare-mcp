@@ -5,7 +5,7 @@
  */
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { originRefusal, rpcError, text } from "./http";
-import { PUBLIC_ORIGIN } from "./meta";
+import { HOME_URL, PUBLIC_ORIGIN } from "./meta";
 import { homePage, ROBOTS_TXT } from "./page";
 import { createServer } from "./server";
 import { cleanIp, rateKey, type Env } from "./upstream";
@@ -71,15 +71,31 @@ async function serveMcp(req: Request, env: Env): Promise<Response> {
   return res;
 }
 
+const HOME = new URL(HOME_URL);
+
+function page(html: string): Response {
+  return text(html, 200, "text/html", {
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  });
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    // Official deployment: the site's own domain routes two paths here (wrangler.toml) for the home page only.
+    // The MCP endpoint is never served on that domain.
+    if (url.hostname === HOME.hostname) {
+      if (req.method !== "GET" && req.method !== "HEAD") return text("Method not allowed.\n", 405, "text/plain", { Allow: "GET, HEAD" });
+      if (url.pathname === HOME.pathname) return page(homePage(PUBLIC_ORIGIN, HOME_URL));
+      if (url.pathname + "/" === HOME.pathname) return Response.redirect(HOME_URL, 301);
+      return text("Not found.\n", 404, "text/plain");
+    }
     if (url.pathname === "/mcp") return serveMcp(req, env);
     if (req.method !== "GET" && req.method !== "HEAD") return text("Method not allowed.\n", 405, "text/plain", { Allow: "GET, HEAD" });
     if (url.pathname === "/") {
-      return text(homePage(env.PUBLIC_ORIGIN || PUBLIC_ORIGIN), 200, "text/html", {
-        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-      });
+      // A self-hosted copy (PUBLIC_ORIGIN set) serves the page here; the official deployment sends readers to HOME_URL.
+      if (!env.PUBLIC_ORIGIN) return Response.redirect(HOME_URL, 301);
+      return page(homePage(env.PUBLIC_ORIGIN));
     }
     if (url.pathname === "/robots.txt") return text(ROBOTS_TXT, 200, "text/plain");
     // Clients and directories show the icon found at the server's address: it is the site's own icon.

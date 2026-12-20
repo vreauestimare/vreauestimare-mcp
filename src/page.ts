@@ -3,8 +3,8 @@ import { TOOLS } from "./tools";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** The short human-readable page served at `/`. */
-export function homePage(origin: string): string {
+/** The short human-readable home page. `canonical` is the page's own public address, when it has a fixed one. */
+export function homePage(origin: string, canonical?: string): string {
   const endpoint = `${origin}/mcp`;
   const tools = TOOLS.map(
     (t) => `<li><code>${esc(t.name)}</code> (${t.readOnly ? "read-only" : "writes"}): ${esc(t.summary)}</li>`,
@@ -15,7 +15,7 @@ export function homePage(origin: string): string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="allmcps-verification" content="allmcps-site-verification=vreauestimare-pentru-firme:02699920-464b-4dfb-80a7-64c6a30ca7d4">
-  <title>${esc(SERVER_TITLE)}</title>
+  <title>${esc(SERVER_TITLE)}</title>${canonical ? `\n  <link rel="canonical" href="${esc(canonical)}">` : ""}
   <style>
     :root { color-scheme: light dark; }
     body { font: 16px/1.55 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 16px; }

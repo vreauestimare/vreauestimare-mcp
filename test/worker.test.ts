@@ -462,6 +462,35 @@ describe("other routes", () => {
     expect(html).toContain('<a href="https://vreauestimare.ro/politica-confidentialitate/#asistenti-ai">');
     expect(html).toContain('<a href="https://glama.ai/mcp/connectors/ro.vreauestimare/pentru-firme">');
   });
+  it("official deployment: the root of the server's own address redirects to the home page on the site's domain", async () => {
+    const res = await serve(new Request("https://mcp.vreauestimare.ro/", { redirect: "manual" }), {});
+    expect(res.status).toBe(301);
+    expect(res.headers.get("Location")).toBe("https://vreauestimare.ro/mcp/");
+  });
+  it("official deployment: serves the home page on the site's domain, with its canonical address and the real endpoint", async () => {
+    const res = await serve(new Request("https://vreauestimare.ro/mcp/"), {});
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Security-Policy")).toContain("default-src 'none'");
+    const html = await res.text();
+    expect(html).toContain('<link rel="canonical" href="https://vreauestimare.ro/mcp/">');
+    expect(html).toContain("<code>https://mcp.vreauestimare.ro/mcp</code>");
+    expect(html).toContain("<code>find_business_page</code>");
+    const bare = await serve(new Request("https://vreauestimare.ro/mcp", { redirect: "manual" }), {});
+    expect(bare.status).toBe(301);
+    expect(bare.headers.get("Location")).toBe("https://vreauestimare.ro/mcp/");
+    // A directory's tracking parameter must not break the page.
+    expect((await serve(new Request("https://vreauestimare.ro/mcp/?ref=example"), {})).status).toBe(200);
+  });
+  it("never serves the MCP endpoint on the site's domain", async () => {
+    const init = { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) };
+    for (const path of ["/mcp", "/mcp/"]) {
+      const res = await serve(new Request(`https://vreauestimare.ro${path}`, init), {});
+      expect(res.status).toBe(405);
+      expect(res.headers.get("Content-Type")).toContain("text/plain");
+    }
+    expect((await serve(new Request("https://vreauestimare.ro/"), {})).status).toBe(404);
+    expect((await serve(new Request("https://vreauestimare.ro/mcp/x"), {})).status).toBe(404);
+  });
   it("serves robots.txt and 404 elsewhere, including /.well-known/ for now", async () => {
     expect(await (await serve(new Request(`${BASE}/robots.txt`), {})).text()).toContain("Disallow: /mcp");
     const icon = await serve(new Request(`${BASE}/favicon.ico`, { redirect: "manual" }), {});

@@ -3,7 +3,7 @@
 export const SERVER_NAME = "vreauestimare-pentru-firme";
 export const SERVER_TITLE = "VreauEstimare pentru firme";
 export const SERVER_TITLE_EN = "VreauEstimare for businesses";
-export const SERVER_VERSION = "0.3.3";
+export const SERVER_VERSION = "0.3.4";
 
 /** The public HTTP API this server forwards to. */
 export const UPSTREAM_BASE = "https://cont.vreauestimare.ro";
@@ -12,6 +12,8 @@ export const UPSTREAM_BASE = "https://cont.vreauestimare.ro";
 export const PUBLIC_ORIGIN = "https://mcp.vreauestimare.ro";
 
 export const SITE_URL = "https://vreauestimare.ro";
+/** Where the official deployment's home page lives: on the site's own domain, served by this Worker through a route. */
+export const HOME_URL = "https://vreauestimare.ro/mcp/";
 export const GUIDE_URL = "https://vreauestimare.ro/ghiduri/inscriere-firma/";
 export const PRIVACY_URL = "https://vreauestimare.ro/politica-confidentialitate/#asistenti-ai";
 /** Where the server is listed: the official MCP Registry entry, as Glama shows it. */
