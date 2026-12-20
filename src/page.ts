@@ -14,6 +14,7 @@ export function homePage(origin: string): string {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="allmcps-verification" content="allmcps-site-verification=vreauestimare-pentru-firme:02699920-464b-4dfb-80a7-64c6a30ca7d4">
   <title>${esc(SERVER_TITLE)}</title>
   <style>
     :root { color-scheme: light dark; }
