@@ -4,10 +4,10 @@
   "title": "VreauEstimare pentru firme",
   "description": "Find a Romanian business page on VreauEstimare.ro and claim it, or sign up a new business.",
   "repository": {
-    "url": "https://github.com/Gaiafeel/vreauestimare-mcp",
+    "url": "https://github.com/vreauestimare/vreauestimare-mcp",
     "source": "github"
   },
-  "version": "0.3.2",
+  "version": "0.3.3",
   "websiteUrl": "https://mcp.vreauestimare.ro/",
   "remotes": [
     {

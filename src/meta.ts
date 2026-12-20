@@ -3,7 +3,7 @@
 export const SERVER_NAME = "vreauestimare-pentru-firme";
 export const SERVER_TITLE = "VreauEstimare pentru firme";
 export const SERVER_TITLE_EN = "VreauEstimare for businesses";
-export const SERVER_VERSION = "0.3.2";
+export const SERVER_VERSION = "0.3.3";
 
 /** The public HTTP API this server forwards to. */
 export const UPSTREAM_BASE = "https://cont.vreauestimare.ro";
@@ -16,7 +16,7 @@ export const GUIDE_URL = "https://vreauestimare.ro/ghiduri/inscriere-firma/";
 export const PRIVACY_URL = "https://vreauestimare.ro/politica-confidentialitate/#asistenti-ai";
 /** Where the server is listed: the official MCP Registry entry, as Glama shows it. */
 export const GLAMA_URL = "https://glama.ai/mcp/connectors/ro.vreauestimare/pentru-firme";
-export const REPO_URL = "https://github.com/Gaiafeel/vreauestimare-mcp";
+export const REPO_URL = "https://github.com/vreauestimare/vreauestimare-mcp";
 export const CONTACT_EMAIL = "contact@vreauestimare.ro";
 
 export const SERVER_INSTRUCTIONS =
