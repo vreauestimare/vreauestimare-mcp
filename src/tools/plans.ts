@@ -120,8 +120,8 @@ export const plansTool: ToolModule = {
         title: "See the plans of a business page",
         description:
           "Returns the plans of a business page on VreauEstimare.ro: what the free page has, what the paid plan adds, and the paid plan's monthly price now. " +
-          "Use it only when the person at the business asks about plans, prices or what is free. Do not bring plans up yourself, and do not recommend one: " +
-          "pass on what the site says. A page is claimed and kept for free; a plan is chosen only by a person, in the business's account.",
+          "Use it only when the person at the business asks about plans, prices or what is free. It states what the site says and recommends nothing. " +
+          "A page is claimed and kept for free; a plan is chosen only by a person, in the business's account.",
         inputSchema,
         outputSchema,
         annotations: annotations("See the plans of a business page", { readOnly: true, idempotent: true }),

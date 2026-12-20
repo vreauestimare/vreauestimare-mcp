@@ -96,15 +96,20 @@ async function exerciseEra(mode: "legacy" | { pin: string }) {
     get_signup_status: [true, false, true, true],
   });
   // The sign-up and claim tools never speak of a price or a plan (only the plans tool does); the tools that take data about a
-  // business tell the assistant not to invent it, and the tool that sends an email asks for the person's go-ahead.
+  // business say that only what the person gave is valid input, and the tool that sends an email is for after the person agreed.
   const signupNames = ["list_signup_options", "start_business_signup", "check_business_signup", "send_signup_email", "get_signup_status"];
   for (const tool of tools.filter((t) => t.name !== "get_business_page_plans")) {
     const text = `${tool.title} ${tool.description} ${JSON.stringify(tool.inputSchema)} ${JSON.stringify(tool.outputSchema)}`;
     if (signupNames.includes(tool.name)) expect(text, tool.name).not.toMatch(/price|plan|verified|lei\b/i);
   }
   const description = (name: string) => tools.find((t) => t.name === name)!.description!;
-  for (const name of ["check_business_signup", "send_signup_email"]) expect(description(name), name).toMatch(/never invent or guess a phone number, an address or an email address/i);
-  expect(description("send_signup_email")).toMatch(/go-ahead/);
+  for (const name of ["check_business_signup", "send_signup_email"]) expect(description(name), name).toMatch(/a phone number, an address or an email address that the person did not give is not valid input/i);
+  expect(description("send_signup_email")).toMatch(/has agreed to the sending/);
+  // A description says what the tool does and when to use it. It does not tell the assistant how to behave: that is in the
+  // server instructions, in plain sight.
+  for (const tool of tools) {
+    expect(`${tool.description} ${JSON.stringify(tool.inputSchema)}`, tool.name).not.toMatch(/\bnever\b|\bdo not\b|\bdon't\b|\bask the person\b|\bshow the person\b|\bbefore calling\b|\byou must\b|\balways\b(?! finished)/i);
+  }
   expect(description("send_signup_email")).toMatch(/goes only to the address the person gave/);
   expect(description("send_signup_email")).toMatch(/finished by a person at the business, in a browser/);
 
@@ -458,6 +463,9 @@ describe("other routes", () => {
   });
   it("serves robots.txt and 404 elsewhere, including /.well-known/ for now", async () => {
     expect(await (await serve(new Request(`${BASE}/robots.txt`), {})).text()).toContain("Disallow: /mcp");
+    const icon = await serve(new Request(`${BASE}/favicon.ico`, { redirect: "manual" }), {});
+    expect(icon.status).toBe(301);
+    expect(icon.headers.get("Location")).toBe("https://vreauestimare.ro/favicon.ico");
     expect((await serve(new Request(`${BASE}/.well-known/mcp-registry-auth`), {})).status).toBe(404);
   });
 });

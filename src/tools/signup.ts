@@ -44,7 +44,7 @@ const CLAIM_START = "start_business_page_claim";
 const PERSON_FINISHES =
   "The sign-up is always finished by a person at the business, in a browser: they open the emailed link, read and accept the Terms, pass the anti-robot check and press the button.";
 const FROM_THE_PERSON =
-  "Every detail comes from the person at the business. Never invent or guess a phone number, an address or an email address: ask for what is missing.";
+  "Every detail comes from the person at the business. A phone number, an address or an email address that the person did not give is not valid input.";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The fields
@@ -417,9 +417,9 @@ const detailsInput = z
     entity_type: z.string().max(20).optional().describe("The legal form: PFA, SRL, II or Other."),
     city_slug: z.string().max(80).optional().describe(`The slug of the town, from ${LISTS}.`),
     niche_slug: z.string().max(80).optional().describe(`The slug of the field of activity, from ${LISTS}.`),
-    address: z.string().max(400).optional().describe("The business's address, as the person gives it. Never invent one."),
-    phone: z.string().max(60).optional().describe("The business's phone number, as the person gives it. Never invent one."),
-    whatsapp: z.string().max(10).optional().describe("da or nu: whether clients can write on WhatsApp at that phone number. Ask the person; leave it out if unsure."),
+    address: z.string().max(400).optional().describe("The business's address, as the person gives it."),
+    phone: z.string().max(60).optional().describe("The business's phone number, as the person gives it."),
+    whatsapp: z.string().max(10).optional().describe("da or nu, as the person says: whether clients can write on WhatsApp at that phone number. Optional."),
     website: z.string().max(400).optional().describe("The business's website, if the person has one."),
     short_description: z.string().max(700).optional().describe("What the business does, in the person's words."),
     long_description: z
@@ -457,7 +457,7 @@ export const checkInput = z
       .string()
       .max(254)
       .optional()
-      .describe("The email address of the person at the business, as the person gives it. Pass it, so that the address is checked too before the person's go-ahead. Leave it out only if the person has not given one yet."),
+      .describe("The email address of the person at the business, as the person gives it. When it is present, the address is checked too. It can be left out only while the person has not given one yet."),
   })
   .strict();
 
@@ -515,7 +515,7 @@ export const sendInput = z
     email: z
       .string()
       .max(254)
-      .describe("The email address of the person at the business, exactly as that person gave it. The confirmation link is sent here and nowhere else. Never guess or invent one."),
+      .describe("The email address of the person at the business, exactly as that person gave it. The confirmation link is sent here and nowhere else."),
   })
   .strict();
 
@@ -640,8 +640,8 @@ export const listSignupOptionsTool: ToolModule = {
         title: LISTS_TITLE,
         description:
           "Returns the towns and the fields of activity (each with a slug) that a new business can choose when signing up on VreauEstimare.ro, " +
-          "and the list of required and optional fields of a sign-up. It changes nothing. Call it before collecting the business's details, " +
-          "so that city_slug and niche_slug are valid. Choose only an entry that matches what the person said; never pick the nearest one. If none matches, the business cannot be signed up through the assistant.",
+          "and the list of required and optional fields of a sign-up. It changes nothing. Use it before the business's details are collected, " +
+          "so that city_slug and niche_slug are valid. Only an entry that matches what the person said is a valid choice; the nearest one is not. If none matches, the business cannot be signed up through the assistant.",
         inputSchema: listsInput,
         outputSchema: listsOutput,
         annotations: annotations(LISTS_TITLE, { readOnly: true, idempotent: true }),
@@ -687,7 +687,7 @@ export const checkSignupTool: ToolModule = {
         title: CHECK_TITLE,
         description:
           "Checks the details of a sign-up with VreauEstimare.ro's own rules and returns the errors field by field, as the site words them. It saves nothing and sends nothing. " +
-          `Call it after ${START}, with the person's email address too, before ${SEND}, and again after fixing a field. ${FROM_THE_PERSON}`,
+          `Use it after ${START}, with the person's email address too, before ${SEND}, and again after a field is fixed. ${FROM_THE_PERSON}`,
         inputSchema: checkInput,
         outputSchema: checkOutput,
         annotations: annotations(CHECK_TITLE, { readOnly: true, idempotent: true }),
@@ -709,8 +709,8 @@ export const sendSignupTool: ToolModule = {
         title: SEND_TITLE,
         description:
           "Makes VreauEstimare.ro send one email with a confirmation link to the email address given. This is the one sign-up tool that causes an email. " +
-          "Before calling it, show the person the details and the address and get their go-ahead to send. The email goes only to the address the person gave: never guess or invent one. " +
-          `${FROM_THE_PERSON} Call ${CHECK} first. At most one email a day, and one sign-up in 30 days, are accepted for one business. ` +
+          "Use it only after the person has seen the details and the address and has agreed to the sending. The email goes only to the address the person gave. " +
+          `${FROM_THE_PERSON} It comes after ${CHECK}. At most one email a day, and one sign-up in 30 days, are accepted for one business. ` +
           `Returns a status_ticket for ${STATUS}. ${PERSON_FINISHES}`,
         inputSchema: sendInput,
         outputSchema: sendOutput,

@@ -1,5 +1,6 @@
 /**
- * The Worker: `/mcp` (MCP over Streamable HTTP, both protocol eras, stateless), `/` (a short page), `/robots.txt`.
+ * The Worker: `/mcp` (MCP over Streamable HTTP, both protocol eras, stateless), `/` (a short page), `/robots.txt`,
+ * `/favicon.ico` (a redirect to the site's icon).
  * No authentication, no cookies, no storage, no logging of request content.
  */
 import { createMcpHandler } from "@modelcontextprotocol/server";
@@ -81,6 +82,8 @@ export default {
       });
     }
     if (url.pathname === "/robots.txt") return text(ROBOTS_TXT, 200, "text/plain");
+    // Clients and directories show the icon found at the server's address: it is the site's own icon.
+    if (url.pathname === "/favicon.ico") return Response.redirect("https://vreauestimare.ro/favicon.ico", 301);
     return text("Not found.\n", 404, "text/plain");
   },
 };

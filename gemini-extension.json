@@ -1,6 +1,6 @@
 {
   "name": "vreauestimare-pentru-firme",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Find a Romanian business's page on VreauEstimare.ro and take its claim up to the confirmation email, or sign up a business that has no page yet, for a person at that business.",
   "mcpServers": {
     "vreauestimare": {

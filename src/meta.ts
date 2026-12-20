@@ -3,7 +3,7 @@
 export const SERVER_NAME = "vreauestimare-pentru-firme";
 export const SERVER_TITLE = "VreauEstimare pentru firme";
 export const SERVER_TITLE_EN = "VreauEstimare for businesses";
-export const SERVER_VERSION = "0.3.1";
+export const SERVER_VERSION = "0.3.2";
 
 /** The public HTTP API this server forwards to. */
 export const UPSTREAM_BASE = "https://cont.vreauestimare.ro";
@@ -22,7 +22,7 @@ export const SERVER_INSTRUCTIONS =
   "start the claim, then prove the page belongs to the business through the business's own email address or website. " +
   "A business with no page yet is signed up instead: start with its tax id, collect its details from the person, check them, " +
   "and send the sign-up, which makes the site email a confirmation link to the address the person gave. " +
-  "Act only for a person at that business, with the details that person gives: never invent a phone number, an address or an email address, " +
-  "and get the person's go-ahead before any email is sent. The claim or the sign-up is always finished by that person " +
+  "Act only for a person at that business, with the details that person gives: never invent a phone number, an address or an email address (ask the person for what is missing), " +
+  "choose a town or a field of activity only when it matches what the person said, and get the person's go-ahead before any email is sent. The claim or the sign-up is always finished by that person " +
   "in a browser: they open the emailed link, read the Terms and press the button. No tool does that step. " +
   "Claiming and keeping a page is free. Speak of plans or prices only when the person asks, with get_business_page_plans.";

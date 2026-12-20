@@ -26,12 +26,14 @@ and no database, which is why the code can be public.
   link to the business's own email address as it appears on its page, or to an address on the domain of the business's
   website; after a badge was found on the business's own website, the sign-in link goes to the address the person
   gives. For a sign-up, the site has no address to compare with, so the guarantee is weaker: `send_signup_email` only
-  checks that the address is a whole address, and its description tells the assistant to send only to the address the
-  person at the business gave and to get the person's go-ahead first. The site limits the emails to one a day for a
+  checks that the address is a whole address. Its description says that it is used only after the person agreed to the
+  sending and that the email goes only to the address the person gave, the server instructions tell the assistant to
+  get the person's go-ahead before any email, and the tool is marked as one that changes something, so a client can ask
+  the person first. The site limits the emails to one a day for a
   business and two a day for an address. The email is sent by VreauEstimare.ro, with its own text.
-- It does not make up data about a business. The sign-up tools tell the assistant to take the phone number, the
-  address and the email address from the person, never to invent them, and to get the person's go-ahead before the
-  email is sent.
+- It does not make up data about a business. The sign-up tools say that a phone number, an address or an email
+  address the person did not give is not valid input, and the server instructions tell the assistant never to invent
+  them.
 - It does not search by phone number or email address, and it refuses those as search keys.
 - It does not rank, reorder or promote results. Results come back in the order the site returns them.
 - It does not sell. Claiming and keeping a page is free. The plans and the price are told only by
