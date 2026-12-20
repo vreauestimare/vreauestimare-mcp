@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL, GUIDE_URL, PRIVACY_URL, REPO_URL, SERVER_TITLE, SERVER_TITLE_EN, SITE_URL } from "./meta";
+import { CONTACT_EMAIL, GLAMA_URL, GUIDE_URL, PRIVACY_URL, REPO_URL, SERVER_TITLE, SERVER_TITLE_EN, SITE_URL } from "./meta";
 import { TOOLS } from "./tools";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -44,6 +44,7 @@ export function homePage(origin: string): string {
     <li>VreauEstimare.ro: <a href="${esc(SITE_URL + "/")}">${esc(SITE_URL + "/")}</a></li>
     <li>Source code: <a href="${esc(REPO_URL)}">${esc(REPO_URL)}</a></li>
     <li>Guide for businesses (Romanian): <a href="${esc(GUIDE_URL)}">${esc(GUIDE_URL)}</a></li>
+    <li>Listing on Glama: <a href="${esc(GLAMA_URL)}">${esc(GLAMA_URL)}</a></li>
     <li>Privacy policy of the site (Romanian): <a href="${esc(PRIVACY_URL)}">${esc(PRIVACY_URL)}</a></li>
     <li>Security contact: <a href="mailto:${esc(CONTACT_EMAIL)}">${esc(CONTACT_EMAIL)}</a></li>
   </ul>

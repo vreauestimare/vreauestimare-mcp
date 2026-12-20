@@ -14,6 +14,8 @@ export const PUBLIC_ORIGIN = "https://mcp.vreauestimare.ro";
 export const SITE_URL = "https://vreauestimare.ro";
 export const GUIDE_URL = "https://vreauestimare.ro/ghiduri/inscriere-firma/";
 export const PRIVACY_URL = "https://vreauestimare.ro/politica-confidentialitate/#asistenti-ai";
+/** Where the server is listed: the official MCP Registry entry, as Glama shows it. */
+export const GLAMA_URL = "https://glama.ai/mcp/connectors/ro.vreauestimare/pentru-firme";
 export const REPO_URL = "https://github.com/Gaiafeel/vreauestimare-mcp";
 export const CONTACT_EMAIL = "contact@vreauestimare.ro";
 

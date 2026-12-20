@@ -1,5 +1,7 @@
 # VreauEstimare pentru firme (VreauEstimare for businesses)
 
+[![VreauEstimare pentru firme MCP connector](https://glama.ai/mcp/connectors/ro.vreauestimare/pentru-firme/badges/score.svg)](https://glama.ai/mcp/connectors/ro.vreauestimare/pentru-firme)
+
 An open-source [Model Context Protocol](https://modelcontextprotocol.io) server that lets an AI assistant find a
 Romanian business's page on [VreauEstimare.ro](https://vreauestimare.ro), a directory of home-service businesses
 (builders, plumbers, electricians and similar trades), and take the claim of that page up to the confirmation email,
