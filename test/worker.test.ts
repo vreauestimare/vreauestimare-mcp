@@ -475,6 +475,17 @@ describe("other routes", () => {
     expect(html).toContain('<link rel="canonical" href="https://vreauestimare.ro/mcp/">');
     expect(html).toContain("<code>https://mcp.vreauestimare.ro/mcp</code>");
     expect(html).toContain("<code>find_business_page</code>");
+    // Search engines and link previews: one description, Open Graph, and schema.org data that parses.
+    const description = /<meta name="description" content="([^"]+)">/.exec(html)?.[1] ?? "";
+    expect(description.length).toBeGreaterThan(50);
+    expect(description.length).toBeLessThanOrEqual(200);
+    expect(html).toContain('<meta property="og:url" content="https://vreauestimare.ro/mcp/">');
+    const ld = JSON.parse(/<script type="application\/ld\+json">(.+?)<\/script>/.exec(html)?.[1] ?? "null");
+    expect(ld["@type"]).toBe("SoftwareApplication");
+    expect(ld.url).toBe("https://vreauestimare.ro/mcp/");
+    expect(ld.sameAs).toEqual(["https://github.com/vreauestimare/vreauestimare-mcp"]);
+    expect(Object.keys(ld)).not.toContain("offers");
+    expect(Object.keys(ld)).not.toContain("aggregateRating");
     const bare = await serve(new Request("https://vreauestimare.ro/mcp", { redirect: "manual" }), {});
     expect(bare.status).toBe(301);
     expect(bare.headers.get("Location")).toBe("https://vreauestimare.ro/mcp/");
