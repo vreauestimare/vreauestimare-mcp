@@ -199,6 +199,17 @@ node scripts/smoke.mjs http://127.0.0.1:8787/mcp modern '{"tax_id":"RO9999999994
 node scripts/smoke.mjs http://127.0.0.1:8787/mcp legacy
 ```
 
+To run it as a local process over stdio, for a client that starts its servers itself:
+
+```bash
+npm install
+npm run build:stdio
+node dist/stdio.js
+```
+
+The stdio entry runs in the same public mode: it needs no secret, and the API's per-address limits apply to your own
+address.
+
 ## Security
 
 Report vulnerabilities to contact@vreauestimare.ro. See [SECURITY.md](SECURITY.md).
