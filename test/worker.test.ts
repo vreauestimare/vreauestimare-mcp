@@ -514,6 +514,21 @@ describe("other routes", () => {
     expect(icon.headers.get("Location")).toBe("https://vreauestimare.ro/favicon.ico");
     expect((await serve(new Request(`${BASE}/.well-known/mcp-registry-auth`), {})).status).toBe(404);
   });
+  it("serves the same tools without the plans tool at /mcp/core", async () => {
+    const list = async (path: string) => {
+      const res = await serve(new Request(`${BASE}${path}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }), {});
+      expect(res.status).toBe(200);
+      const text = await res.text();
+      const body = JSON.parse(text.slice(text.indexOf("{"))) as { result: { tools: { name: string; description: string }[] } };
+      return body.result.tools;
+    };
+    const all = await list("/mcp");
+    const core = await list("/mcp/core");
+    expect(all.map((t) => t.name)).toContain("get_business_page_plans");
+    expect(core.map((t) => t.name)).toEqual(all.map((t) => t.name).filter((n) => n !== "get_business_page_plans"));
+    for (const t of core) expect(`${t.name} ${t.description}`).not.toMatch(/\b(plans?|prices?|paid|free)\b/i);
+    expect((await serve(new Request(`${BASE}/mcp/core/x`), {})).status).toBe(404);
+  });
   it("serves the ChatGPT directory's domain proof on the official address only", async () => {
     const proof = await serve(new Request(`${BASE}/.well-known/openai-apps-challenge`), {});
     expect(proof.status).toBe(200);

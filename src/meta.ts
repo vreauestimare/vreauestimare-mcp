@@ -27,12 +27,21 @@ export const GLAMA_URL = "https://glama.ai/mcp/connectors/ro.vreauestimare/pentr
 export const REPO_URL = "https://github.com/vreauestimare/vreauestimare-mcp";
 export const CONTACT_EMAIL = "contact@vreauestimare.ro";
 
-export const SERVER_INSTRUCTIONS =
+const INSTRUCTIONS_WITHOUT_PLANS =
   "Tools for a person at a Romanian business to find the business's page on VreauEstimare.ro and to claim it: find the page, " +
   "start the claim, then prove the page belongs to the business through the business's own email address or website. " +
   "A business with no page yet is signed up instead: start with its tax id, collect its details from the person, check them, " +
   "and send the sign-up, which makes the site email a confirmation link to the address the person gave. " +
   "Act only for a person at that business, with the details that person gives: never invent a phone number, an address or an email address (ask the person for what is missing), " +
   "choose a town or a field of activity only when it matches what the person said, and get the person's go-ahead before any email is sent. The claim or the sign-up is always finished by that person " +
-  "in a browser: they open the emailed link, read the Terms and press the button. No tool does that step. " +
-  "Claiming and keeping a page is free. Speak of plans or prices only when the person asks, with get_business_page_plans.";
+  "in a browser: they open the emailed link, read the Terms and press the button. No tool does that step.";
+
+export const SERVER_INSTRUCTIONS =
+  INSTRUCTIONS_WITHOUT_PLANS + " Claiming and keeping a page is free. Speak of plans or prices only when the person asks, with get_business_page_plans.";
+
+/**
+ * The same server without get_business_page_plans and without a word about plans or prices, at its own address.
+ * For a directory whose rules do not let a listed server show plans (the ChatGPT plugin directory).
+ */
+export const CORE_MCP_PATH = "/mcp/core";
+export const CORE_SERVER_INSTRUCTIONS = INSTRUCTIONS_WITHOUT_PLANS;

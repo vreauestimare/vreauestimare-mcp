@@ -13,6 +13,8 @@ stateless proxy over the site's own public HTTP API (`https://cont.vreauestimare
 and no database, which is why the code can be public.
 
 - MCP endpoint (Streamable HTTP): `https://mcp.vreauestimare.ro/mcp`
+- The same endpoint without `get_business_page_plans`: `https://mcp.vreauestimare.ro/mcp/core`. It is for a
+  directory whose rules do not let a listed server show plans or prices.
 - Home page: https://vreauestimare.ro/mcp/
 - No account, no API key, no authentication.
 - Romanian section: [Pe scurt, în română](#pe-scurt-în-română)

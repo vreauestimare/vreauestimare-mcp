@@ -5,7 +5,7 @@
  */
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { originRefusal, rpcError, text } from "./http";
-import { HOME_URL, MCPTRY_PROOF, MCPTRY_PROOF_PATH, OPENAI_APPS_CHALLENGE, OPENAI_APPS_CHALLENGE_PATH, PUBLIC_ORIGIN } from "./meta";
+import { CORE_MCP_PATH, HOME_URL, MCPTRY_PROOF, MCPTRY_PROOF_PATH, OPENAI_APPS_CHALLENGE, OPENAI_APPS_CHALLENGE_PATH, PUBLIC_ORIGIN } from "./meta";
 import { homePage, ROBOTS_TXT } from "./page";
 import { createServer } from "./server";
 import { cleanIp, rateKey, type Env } from "./upstream";
@@ -20,7 +20,7 @@ export type { Env };
 /** SDK diagnostics are dropped: they could carry request content. */
 const quietLogger = { warn: () => {}, debug: () => {} };
 
-async function serveMcp(req: Request, env: Env): Promise<Response> {
+async function serveMcp(req: Request, env: Env, core = false): Promise<Response> {
   const refused = originRefusal(req, env.PUBLIC_ORIGIN || PUBLIC_ORIGIN);
   if (refused) return refused;
 
@@ -56,7 +56,7 @@ async function serveMcp(req: Request, env: Env): Promise<Response> {
     forward = new Request(req, { body: raw });
   }
 
-  const handler = createMcpHandler(() => createServer({ env, ip }), {
+  const handler = createMcpHandler(() => createServer({ env, ip }, core), {
     logger: quietLogger,
     onerror: (e) => console.error("mcp error:", e.name),
     maxRequestBodySize: MAX_BODY_BYTES,
@@ -92,6 +92,7 @@ export default {
       return text("Not found.\n", 404, "text/plain");
     }
     if (url.pathname === "/mcp") return serveMcp(req, env);
+    if (url.pathname === CORE_MCP_PATH) return serveMcp(req, env, true);
     if (req.method !== "GET" && req.method !== "HEAD") return text("Method not allowed.\n", 405, "text/plain", { Allow: "GET, HEAD" });
     if (url.pathname === "/") {
       // A self-hosted copy (PUBLIC_ORIGIN set) serves the page here; the official deployment sends readers to HOME_URL.
