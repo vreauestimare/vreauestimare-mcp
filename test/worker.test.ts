@@ -514,6 +514,15 @@ describe("other routes", () => {
     expect(icon.headers.get("Location")).toBe("https://vreauestimare.ro/favicon.ico");
     expect((await serve(new Request(`${BASE}/.well-known/mcp-registry-auth`), {})).status).toBe(404);
   });
+  it("serves the ChatGPT directory's domain proof on the official address only", async () => {
+    const proof = await serve(new Request(`${BASE}/.well-known/openai-apps-challenge`), {});
+    expect(proof.status).toBe(200);
+    expect(proof.headers.get("Content-Type")).toContain("text/plain");
+    expect(await proof.text()).toMatch(/^[A-Za-z0-9_-]{20,}$/);
+    const own = await serve(new Request("https://mcp.example.org/.well-known/openai-apps-challenge"), { PUBLIC_ORIGIN: "https://mcp.example.org" });
+    expect(own.status).toBe(404);
+    expect((await serve(new Request("https://vreauestimare.ro/.well-known/openai-apps-challenge"), {})).status).toBe(404);
+  });
 });
 
 describe("entry module", () => {

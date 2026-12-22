@@ -5,7 +5,7 @@
  */
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { originRefusal, rpcError, text } from "./http";
-import { HOME_URL, MCPTRY_PROOF, MCPTRY_PROOF_PATH, PUBLIC_ORIGIN } from "./meta";
+import { HOME_URL, MCPTRY_PROOF, MCPTRY_PROOF_PATH, OPENAI_APPS_CHALLENGE, OPENAI_APPS_CHALLENGE_PATH, PUBLIC_ORIGIN } from "./meta";
 import { homePage, ROBOTS_TXT } from "./page";
 import { createServer } from "./server";
 import { cleanIp, rateKey, type Env } from "./upstream";
@@ -99,6 +99,8 @@ export default {
       return page(homePage(env.PUBLIC_ORIGIN));
     }
     if (url.pathname === "/robots.txt") return text(ROBOTS_TXT, 200, "text/plain");
+    // Official deployment only: a public proof that this address belongs to the publisher of the ChatGPT plugin.
+    if (url.pathname === OPENAI_APPS_CHALLENGE_PATH && !env.PUBLIC_ORIGIN) return text(OPENAI_APPS_CHALLENGE, 200, "text/plain");
     // Clients and directories show the icon found at the server's address: it is the site's own icon.
     if (url.pathname === "/favicon.ico") return Response.redirect("https://vreauestimare.ro/favicon.ico", 301);
     return text("Not found.\n", 404, "text/plain");
